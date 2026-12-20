@@ -7,7 +7,8 @@ has a station next door and another only has a distant, hours-old reading.
 
 ## Status
 
-MVP in progress, built in phases. Done so far:
+Complete: all planned phases are built, tested and deployed to AWS. The station history view
+(below) was added afterwards and is not deployed yet.
 
 | Phase | What | State |
 |---|---|---|
@@ -20,6 +21,7 @@ MVP in progress, built in phases. Done so far:
 | 6 | Persistence and ingest job | done |
 | 7 | AWS infrastructure (SAM) | done |
 | 8 | Deployment | done: https://main.d35k9lp5t8p0gl.amplifyapp.com |
+| – | Station history view (frontend, uses the existing `/history` endpoint) | built and tested, not deployed yet |
 
 ## Layout
 
@@ -57,7 +59,8 @@ backend/
   tests/           (tests/providers/data holds saved API responses; tests never use the network)
 frontend/          React + TypeScript (Vite) dashboard
   src/App.tsx      loads from the API (or the offline demo), refreshes every 5 min, keeps ages ticking
-  src/components/  recommendation, comparison range plot, hourly forecast, ground cards with station meters
+  src/components/  recommendation, comparison range plot, hourly forecast, ground cards with station meters,
+                   station history (stored data only)
   src/demo/        recorded responses for the offline demo (?demo=1)
 infra/
   template.yaml    SAM: EventBridge schedule, 2 Lambdas, function URL, DynamoDB, Amplify, IAM, logs
@@ -138,6 +141,12 @@ URL options: `?scenario=<name>` picks a fixture scenario (fixture mode only); `?
 backend at all, from responses recorded by `python backend/scripts/export_demo.py` (re-run it after
 changing the backend's output). Every chart has a "Show as table" view; light and dark themes follow
 the system and can be toggled.
+
+**Station history.** When the API serves stored data (the deployed site, or `dev_server.py --stored`
+locally), each station row has "Show history": that station's stored reports over 24 h, 3 days or
+7 days, for PM2.5 or PM10, from `GET /history`. Gaps of more than 2 h without a report are shaded
+and the line is never drawn across them; a station that is silent now is flagged. Fixture, live and
+offline-demo data keep no history, so the button is hidden there.
 
 ## How grounds are compared
 

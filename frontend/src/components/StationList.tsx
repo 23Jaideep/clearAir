@@ -1,5 +1,7 @@
+import { useId, useState } from "react";
 import { ageHours, formatAgo, formatKm, freshnessLabel, REJECTION_REASONS } from "../format";
 import type { Rejection, SilentStation, Station } from "../types";
+import { StationHistory } from "./StationHistory";
 
 const FRESHNESS_TEXT: Record<string, string> = {
   fresh: "Fresh",
@@ -12,18 +14,25 @@ const FRESHNESS_TEXT: Record<string, string> = {
 /**
  * Meter list: one row per station, its weight in the estimate as a bar (0-1).
  * "Reported X ago" is recomputed against the live clock, so it keeps ageing on screen.
+ * `historyTimeZone` is set only when the API keeps station history (stored data); each row
+ * then offers its reporting history, one station open at a time.
  */
-export function StationList({ stations, silent, hiddenSilent, rejections, nowMs }: {
+export function StationList({ stations, silent, hiddenSilent, rejections, nowMs, historyTimeZone = null }: {
   stations: Station[]; silent: SilentStation[]; hiddenSilent: number; rejections: Rejection[]; nowMs: number;
+  historyTimeZone?: string | null;
 }) {
+  const [openHistory, setOpenHistory] = useState<string | null>(null);
+  const idBase = useId();
   if (stations.length === 0 && silent.length === 0) {
     return <p className="muted">No monitoring station within range.</p>;
   }
   return (
     <div className="stations">
       <ul className="meter-list" aria-label="Stations used for this ground">
-        {stations.map((s) => {
+        {stations.map((s, i) => {
           const live = freshnessLabel(ageHours(s.reported_at, nowMs));
+          const open = historyTimeZone !== null && openHistory === s.station_id;
+          const panelId = `${idBase}-history-${i}`;
           return (
             <li key={s.station_id} className={`meter-row${s.used ? "" : " meter-row--excluded"}`}>
               <div className="meter-row__top">
@@ -42,8 +51,20 @@ export function StationList({ stations, silent, hiddenSilent, rejections, nowMs 
                 </span>
                 <span>PM2.5 {s.pm25 ?? "–"}{s.pm10 !== null ? ` · PM10 ${s.pm10}` : ""}</span>
                 {s.provider && <span className="muted">{s.provider}{s.is_monitor === false ? " · low-cost sensor" : ""}</span>}
+                {historyTimeZone !== null && (
+                  <button type="button" className="link-button meter-row__history" aria-expanded={open} aria-controls={panelId}
+                          aria-label={`${open ? "Hide history" : "Show history"} for ${s.station_name}`}
+                          onClick={() => setOpenHistory(open ? null : s.station_id)}>
+                    {open ? "Hide history" : "Show history"}
+                  </button>
+                )}
               </div>
               {!s.used && s.excluded_reason && <div className="meter-row__note">Excluded: {s.excluded_reason}</div>}
+              {open && (
+                <div id={panelId}>
+                  <StationHistory stationId={s.station_id} stationName={s.station_name} timeZone={historyTimeZone!} nowMs={nowMs} />
+                </div>
+              )}
             </li>
           );
         })}

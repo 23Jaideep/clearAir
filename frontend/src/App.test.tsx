@@ -182,6 +182,54 @@ describe("API mode", () => {
   });
 });
 
+describe("station history", () => {
+  function storedData(): RecommendationResponse {
+    const data = structuredClone(hardPart) as RecommendationResponse;
+    data.data_mode = "stored";
+    delete data.scenario;
+    data.generated_at = new Date().toISOString();
+    return data;
+  }
+
+  it("is offered per station when the API serves stored data, and loads that station's history", async () => {
+    setUrl("");
+    const until = new Date().toISOString();
+    const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      const body = String(input).includes("/history")
+        ? { station_id: "fx-1", station_name: "Fixture Station 1", since, until, last_reported_at: null,
+            readings: [], gaps: [{ from: since, to: null, hours: 24 }], note: "" }
+        : storedData();
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    render(<App />);
+    await screen.findByRole("heading", { level: 2, name: /Practice at/ });
+    const button = screen.getByRole("button", { name: "Show history for Fixture Station 1" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(await screen.findByText(/No reports from this station were stored in the last 24 h/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hide history for Fixture Station 1" }).getAttribute("aria-expanded")).toBe("true");
+    const historyCall = fetchFn.mock.calls.map((c) => String((c as unknown[])[0])).find((u) => u.includes("/history"));
+    expect(historyCall).toMatch(/\/history\?station=fx-1&hours=24$/);
+  });
+
+  it("is not offered for fixture data or the offline demo, which keep no history", async () => {
+    setUrl("?scenario=hard_part");
+    mockFetch({ ...hardPart, generated_at: new Date().toISOString() });
+    render(<App />);
+    await screen.findByRole("heading", { level: 2, name: /Practice at/ });
+    expect(screen.queryAllByRole("button", { name: /Show history/ })).toHaveLength(0);
+    cleanup();
+    vi.unstubAllGlobals();
+
+    setUrl("?demo=1&scenario=hard_part");
+    render(<App />);
+    await screen.findByRole("heading", { level: 2, name: /Practice at/ });
+    expect(screen.queryAllByRole("button", { name: /Show history/ })).toHaveLength(0);
+  });
+});
+
 describe("theme", () => {
   it("toggles and remembers the theme", async () => {
     setUrl("?demo=1");

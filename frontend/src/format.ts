@@ -89,6 +89,48 @@ export function pct(value: number, max: number): number {
   return Math.max(0, Math.min(100, (value / max) * 100));
 }
 
+/** Value axis from 0: the smallest "nice" step that covers `maxValue` in at most 5 steps. */
+export function niceScale(maxValue: number): { max: number; step: number } {
+  const v = Math.max(0, maxValue);
+  if (v === 0) return { max: 50, step: 10 };
+  for (const step of [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]) {
+    if (Math.ceil(v / step) <= 5) return { max: Math.ceil(v / step) * step, step };
+  }
+  const step = 10 ** Math.ceil(Math.log10(v / 5));
+  return { max: Math.ceil(v / step) * step, step };
+}
+
+/** Offset of `timeZone` from UTC at instant `ms`, in ms (e.g. +5 h 30 min for Asia/Kolkata). */
+export function tzOffsetMs(ms: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(new Date(ms));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const wall = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return wall - (ms - (((ms % 1000) + 1000) % 1000));
+}
+
+/**
+ * Time-axis ticks for [sinceMs, untilMs] on round local hours in `timeZone`: every 6 h for about
+ * a day, every 12 h up to about 3 days, else daily. Local midnight is labelled with the day ("Sat 19").
+ */
+export function timeTicks(sinceMs: number, untilMs: number, timeZone: string): { ms: number; label: string }[] {
+  const spanH = (untilMs - sinceMs) / 3_600_000;
+  const stepMs = (spanH <= 30 ? 6 : spanH <= 80 ? 12 : 24) * 3_600_000;
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone });
+  const ticks: { ms: number; label: string }[] = [];
+  let local = Math.ceil((sinceMs + tzOffsetMs(sinceMs, timeZone)) / stepMs) * stepMs; // wall-clock ms
+  for (let guard = 0; guard < 64; guard++, local += stepMs) {
+    const ms = local - tzOffsetMs(local - tzOffsetMs(local, timeZone), timeZone);
+    if (ms > untilMs) break;
+    if (ms < sinceMs) continue;
+    const midnight = local % 86_400_000 === 0;
+    ticks.push({ ms, label: midnight ? day.format(new Date(ms)) : formatTime(new Date(ms).toISOString(), timeZone) });
+  }
+  return ticks;
+}
+
 /** Short provider-error explanation for people, keyed by the API's error codes. */
 export const PROVIDER_ERRORS: Record<string, string> = {
   unavailable: "the data provider could not be reached",

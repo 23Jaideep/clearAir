@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ageHours, categoryTone, dayLabel, formatAgo, formatKm, formatTime, freshnessLabel, pct, verdictLimits } from "./format";
+import {
+  ageHours, categoryTone, dayLabel, formatAgo, formatKm, formatTime, freshnessLabel, niceScale, pct, timeTicks, tzOffsetMs,
+  verdictLimits,
+} from "./format";
 
 const NOW = Date.parse("2026-12-19T02:30:00Z"); // 08:00 IST
 const ago = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
@@ -83,5 +86,29 @@ describe("times and sizes", () => {
   it("mirrors the backend verdict limits", () => {
     expect(verdictLimits("naqi")).toEqual({ recommended: 100, caution: 200 });
     expect(verdictLimits("us_epa")).toEqual({ recommended: 100, caution: 150 });
+  });
+});
+
+describe("history chart axes", () => {
+  it("picks a nice value scale from zero", () => {
+    expect(niceScale(0)).toEqual({ max: 50, step: 10 });
+    expect(niceScale(7)).toEqual({ max: 10, step: 5 });
+    expect(niceScale(150)).toEqual({ max: 150, step: 50 });
+    expect(niceScale(236)).toEqual({ max: 250, step: 50 });
+    expect(niceScale(1234)).toEqual({ max: 1250, step: 250 });
+  });
+  it("knows the timezone offset", () => {
+    expect(tzOffsetMs(NOW, "Asia/Kolkata")).toBe(5.5 * 3_600_000);
+    expect(tzOffsetMs(NOW, "UTC")).toBe(0);
+  });
+  it("puts 24 h ticks on round local hours, labelling midnight with the day", () => {
+    const ticks = timeTicks(NOW - 24 * 3_600_000, NOW, "Asia/Kolkata"); // 08:00 IST Fri 18 -> 08:00 IST Sat 19
+    expect(ticks.map((t) => t.label)).toEqual(["12:00", "18:00", "Sat 19", "06:00"]);
+    expect(new Date(ticks[0].ms).toISOString()).toBe("2026-12-18T06:30:00.000Z");
+  });
+  it("uses daily ticks for a week", () => {
+    const ticks = timeTicks(NOW - 168 * 3_600_000, NOW, "Asia/Kolkata");
+    expect(ticks).toHaveLength(7);
+    expect(ticks.at(-1)!.label).toBe("Sat 19");
   });
 });

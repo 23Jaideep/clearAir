@@ -122,6 +122,8 @@ function Dashboard({ loaded, nowMs }: { loaded: Loaded; nowMs: number }) {
     ?? data.grounds.find((g) => g.forecast.hourly?.length);
   const fcBest = fcGround && rec.time?.ground_id === fcGround.id ? rec.time : fcGround?.windows[0] ?? null;
   const ordered = [...data.grounds].sort((a, b) => rankOf(ranking, a.id) - rankOf(ranking, b.id));
+  // Only an API serving stored data keeps station history (fixture/live/demo would answer "history_unavailable").
+  const historyTimeZone = loaded.source === "api" && data.data_mode === "stored" ? data.timezone : null;
 
   return (
     <>
@@ -142,7 +144,7 @@ function Dashboard({ loaded, nowMs }: { loaded: Loaded; nowMs: number }) {
       <div className="grounds">
         {ordered.map((g, i) => (
           <GroundCard key={g.id} ground={g} assessment={byId.get(g.id)} chosen={g.id === chosenId} rank={i}
-                      standard={standard} nowMs={nowMs} />
+                      standard={standard} nowMs={nowMs} historyTimeZone={historyTimeZone} />
         ))}
       </div>
     </>

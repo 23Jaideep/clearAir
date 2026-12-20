@@ -1,4 +1,4 @@
-import type { Loaded, RecommendationResponse } from "./types";
+import type { Loaded, RecommendationResponse, StationHistory } from "./types";
 
 export const SCENARIOS = ["hard_part", "no_data", "disagreeing_stations", "all_stale", "provider_down"] as const;
 export type Scenario = (typeof SCENARIOS)[number];
@@ -41,6 +41,41 @@ export async function fetchRecommendation(scenario: Scenario | null, signal?: Ab
     throw new ApiError(`The API answered HTTP ${resp.status} without JSON.`, "parse", resp.status);
   }
   if (isRecommendation(body)) return { data: body, source: "api", clockOffsetMs: 0, receivedAt: Date.now() };
+  const err = (body as { error?: { message?: string } })?.error;
+  throw new ApiError(err?.message ?? `The API answered HTTP ${resp.status}.`, "http", resp.status);
+}
+
+/** History ranges the UI offers (the API accepts 1-168 hours; readings are kept 8 days). */
+export const HISTORY_RANGES = [
+  { hours: 24, label: "24 h" },
+  { hours: 72, label: "3 days" },
+  { hours: 168, label: "7 days" },
+] as const;
+
+function isHistory(x: unknown): x is StationHistory {
+  return !!x && typeof x === "object" && "readings" in x && "gaps" in x && "since" in x && "until" in x;
+}
+
+/** One station's stored reports (GET /history). Only an API serving stored data keeps history. */
+export async function fetchHistory(stationId: string, hours: number, signal?: AbortSignal): Promise<StationHistory> {
+  const url = new URL(`${API_URL}/history`);
+  url.searchParams.set("station", stationId);
+  url.searchParams.set("hours", String(hours));
+  let resp: Response;
+  try {
+    resp = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(`Can't reach the API at ${API_URL}.`, "network");
+  }
+  let body: unknown;
+  try {
+    body = await resp.json();
+  } catch {
+    throw new ApiError(`The API answered HTTP ${resp.status} without JSON.`, "parse", resp.status);
+  }
+  if (resp.ok && isHistory(body)) return body;
+  // Errors are {"error": {"code", "message"}}: show the API's own message.
   const err = (body as { error?: { message?: string } })?.error;
   throw new ApiError(err?.message ?? `The API answered HTTP ${resp.status}.`, "http", resp.status);
 }
