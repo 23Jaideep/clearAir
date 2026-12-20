@@ -6,7 +6,7 @@
 .view-tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 .view-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.finder { display: flex; flex-direction: column; gap: 16px; }
+.finder-preview { display: flex; flex-direction: column; gap: 16px; }
 .finder-body { display: flex; flex-direction: column; gap: 16px; }
 
 /* Search form */
@@ -24,8 +24,8 @@
 
 /* Summary, banners, controls */
 .finder-summary__title { font-size: 1.15rem; font-weight: 650; }
-/* .finder prefix: finder.css loads before styles.css, whose .banner would otherwise win. */
-.finder .banner--warn { border: 1px solid var(--warning); border-left-width: 4px; }
+/* .finder-preview prefix: finder.css loads before styles.css, whose .banner would otherwise win. */
+.finder-preview .banner--warn { border: 1px solid var(--warning); border-left-width: 4px; }
 .finder-controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .segmented button { font: inherit; font-size: 0.85rem; font-weight: 600; background: var(--surface); color: var(--ink-2);

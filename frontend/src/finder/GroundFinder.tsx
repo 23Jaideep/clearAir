@@ -117,7 +117,7 @@ export function GroundFinder({ client: injected }: { client?: FinderClient }) {
   };
 
   return (
-    <div className="finder">
+    <div className="finder-preview">
       <div className="toolbar" role="toolbar" aria-label="Sample data controls">
         <span className="mode mode--fixture">Sample data (mock)</span>
         <label className="select">

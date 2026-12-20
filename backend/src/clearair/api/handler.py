@@ -6,6 +6,8 @@ Routes (GET only)::
     /grounds         grounds being compared
     /recommendation  full answer from service.build_recommendation
     /history         one station's stored reports and reporting gaps (stored mode only)
+    /finder          nearby cricket grounds ranked for a practice window today (see finder/)
+    /places          place search for the finder (Geoapify Autocomplete, India only)
 
 Configuration comes from environment variables, read on every request:
 
@@ -16,28 +18,42 @@ Configuration comes from environment variables, read on every request:
     CLEARAIR_SCENARIO    default fixture scenario. Default: "hard_part".
     CLEARAIR_CONFIG      path to grounds.json in live/stored mode (on AWS: CLEARAIR_CONFIG_PARAM, see runtime.py).
     OPENAQ_API_KEY       OpenAQ key in live mode (on AWS: OPENAQ_API_KEY_PARAM).
+    GEOAPIFY_API_KEY     Geoapify key for /finder and /places in live and stored mode
+                         (on AWS: GEOAPIFY_API_KEY_PARAM). The finder is never ingested:
+                         outside fixture mode it calls Geoapify and Open-Meteo per request,
+                         with in-memory caches per warm Lambda.
     CORS_ALLOW_ORIGIN    if set, CORS headers are added (local dev). On AWS, configure
                          CORS on the function URL instead, so headers are not doubled.
 
-Providers are created per request, so no data is cached between invocations.
+Providers are created per request, so no data is cached between invocations
+(except the finder's ground and place searches, cached as described above).
 Errors always use ``{"error": {"code": ..., "message": ...}}``; a provider outage
 returns 503 with the (empty) recommendation body plus ``error``.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
 from ..config import ConfigError
+from ..finder import fixtures as finder_fixtures
+from ..finder.forecast import default_fetch as finder_forecast_fetch
+from ..finder.service import DEFAULT_RADIUS_KM, MAX_RADIUS_KM, FinderInputError, find_grounds
 from ..providers.fixtures import FixtureProvider, list_scenarios
+from ..providers.geoapify import (
+    MAX_QUERY_LEN, MIN_QUERY_LEN, CachedGroundSearch, CachedPlaceSearch, GeoapifyGrounds, GeoapifyPlaces,
+    normalise_query,
+)
 from ..providers.openaq import OpenAQMeasurements
 from ..providers.openmeteo import OpenMeteoForecast
 from ..providers.stored import StoredForecast, StoredMeasurements
-from ..runtime import load_runtime_config, openaq_api_key
+from ..runtime import geoapify_api_key, load_runtime_config, openaq_api_key
 from ..service import Settings, build_recommendation
 from ..store import Store, StoreError, iso_utc, store_from_env
 
@@ -218,11 +234,115 @@ def route_history(params: dict, now: datetime) -> dict:
     })
 
 
+# ---------- ground finder ----------
+
+INDIA_BOUNDS = (6.0, 37.6, 68.0, 97.5)  # lat min/max, lon min/max (generous box around India)
+DEFAULT_HOURS = 2
+_NUMBER = re.compile(r"^-?\d{1,3}(\.\d{1,8})?$")
+_WHOLE = re.compile(r"^\d{1,2}$")
+_live: dict[str, object] = {}  # per warm Lambda: cached Geoapify searches
+
+
+def _live_ground_search() -> CachedGroundSearch:
+    if "grounds" not in _live:
+        _live["grounds"] = CachedGroundSearch(GeoapifyGrounds(geoapify_api_key))
+    return _live["grounds"]  # type: ignore[return-value]
+
+
+def _live_place_search() -> CachedPlaceSearch:
+    if "places" not in _live:
+        _live["places"] = CachedPlaceSearch(GeoapifyPlaces(geoapify_api_key))
+    return _live["places"]  # type: ignore[return-value]
+
+
+def reset_live_caches() -> None:
+    _live.clear()
+
+
+def _number(params: dict, name: str, default: float | None = None) -> float:
+    raw = (params.get(name) or "").strip()
+    if not raw:
+        if default is None:
+            raise ApiError(400, "bad_request", f"'{name}' is required.")
+        return default
+    if not _NUMBER.match(raw) or not math.isfinite(float(raw)):
+        raise ApiError(400, "bad_request", f"'{name}' must be a decimal number.")
+    return float(raw)
+
+
+def _whole(params: dict, name: str, default: int | None = None) -> int:
+    raw = (params.get(name) or "").strip()
+    if not raw:
+        if default is None:
+            raise ApiError(400, "bad_request", f"'{name}' is required.")
+        return default
+    if not _WHOLE.match(raw):
+        raise ApiError(400, "bad_request", f"'{name}' must be a whole number.")
+    return int(raw)
+
+
+def route_finder(params: dict, now: datetime) -> dict:
+    mode = _mode()
+    lat, lon = _number(params, "lat"), _number(params, "lon")
+    if not (INDIA_BOUNDS[0] <= lat <= INDIA_BOUNDS[1] and INDIA_BOUNDS[2] <= lon <= INDIA_BOUNDS[3]):
+        raise ApiError(400, "outside_india", "The ground finder only covers India.")
+    radius = _number(params, "radius_km", DEFAULT_RADIUS_KM)
+    if not 1 <= radius <= MAX_RADIUS_KM:
+        raise ApiError(400, "bad_radius", f"'radius_km' must be from 1 to {MAX_RADIUS_KM:g}.")
+    start = _whole(params, "start")
+    hours = _whole(params, "hours", DEFAULT_HOURS)
+    day = (params.get("date") or "").strip() or None
+
+    if mode == "fixture":
+        grounds, fetch = finder_fixtures.FixtureGrounds(), finder_fixtures.forecast_fetch(now)
+    else:
+        grounds, fetch = _live_ground_search(), finder_forecast_fetch
+    try:
+        out = find_grounds(lat, lon, radius, start, hours, now=now, grounds=grounds, forecast_fetch=fetch, day=day)
+    except FinderInputError as e:
+        raise ApiError(400, e.code, e.message) from None
+
+    body = {"data_mode": mode, **out}
+    if mode == "fixture":
+        body["fixture_note"] = finder_fixtures.NOTE
+    if out["outcome"] in ("grounds_unavailable", "forecast_unavailable"):
+        code = out["search"].get("error_code") or out["forecast"].get("error_code")
+        _log("warning", "/finder", out["outcome"], f"provider error_code={code}")  # no coordinates logged
+        body["error"] = {"code": out["outcome"], "message": out["message"]}
+        return _response(503, body, {"Retry-After": "60"})
+    return _response(200, body)
+
+
+def route_places(params: dict, now: datetime) -> dict:
+    mode = _mode()
+    q = normalise_query(params.get("q") or "")
+    if not MIN_QUERY_LEN <= len(q) <= MAX_QUERY_LEN:
+        raise ApiError(400, "bad_request", f"'q' must be {MIN_QUERY_LEN} to {MAX_QUERY_LEN} characters.")
+    result = (finder_fixtures.FixturePlaces() if mode == "fixture" else _live_place_search()).search(q)
+    body = {
+        "data_mode": mode,
+        "query": q,
+        "places": [{"name": p.name, "label": p.label, "lat": p.lat, "lon": p.lon, "kind": p.kind,
+                    "city": p.city, "state": p.state} for p in result.places],
+        "cached": result.cached,
+        "attribution": result.attribution,
+    }
+    if mode == "fixture":
+        body["fixture_note"] = "Sample list of city centres for testing; not a real place search."
+    if not result.status.ok:
+        _log("warning", "/places", "places_unavailable", f"provider error_code={result.status.error_code}")
+        body["error"] = {"code": "places_unavailable", "message": "Place search is unavailable; try again shortly."}
+        return _response(503, body, {"Retry-After": "60"})
+    return _response(200, body)
+
+
 ROUTES: dict[str, Callable[[dict, datetime], dict]] = {
     "/health": route_health,
     "/grounds": route_grounds,
     "/recommendation": route_recommendation,
     "/history": route_history,
+    "/finder": route_finder,
+    "/places": route_places,
 }
 
 

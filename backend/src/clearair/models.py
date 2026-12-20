@@ -19,7 +19,7 @@ from typing import Literal
 
 from .recommend import ForecastHour
 
-DataSource = Literal["fixture", "openaq", "open-meteo"]
+DataSource = Literal["fixture", "openaq", "open-meteo", "geoapify"]
 GroundType = Literal["sample", "real"]
 Pollutant = Literal["pm25", "pm10"]
 

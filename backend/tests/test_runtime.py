@@ -31,7 +31,8 @@ class FakeClientError(Exception):
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
     runtime.clear_cache()
-    for k in ("CLEARAIR_CONFIG", "CLEARAIR_CONFIG_PARAM", "OPENAQ_API_KEY", "OPENAQ_API_KEY_PARAM"):
+    for k in ("CLEARAIR_CONFIG", "CLEARAIR_CONFIG_PARAM", "OPENAQ_API_KEY", "OPENAQ_API_KEY_PARAM",
+              "GEOAPIFY_API_KEY", "GEOAPIFY_API_KEY_PARAM"):
         monkeypatch.delenv(k, raising=False)
     yield
     runtime.clear_cache()
@@ -99,3 +100,23 @@ def test_key_failure_is_none_and_never_logs_the_key(monkeypatch, capsys):
     assert runtime.openaq_api_key() is None
     log = json.loads(capsys.readouterr().out)
     assert log["event"] == "openaq_key_unavailable" and log["code"] == "AccessDeniedException"
+
+
+def test_geoapify_key_env_wins_then_ssm_securestring(monkeypatch):
+    monkeypatch.setenv("GEOAPIFY_API_KEY", "local-geo")
+    assert runtime.geoapify_api_key() == "local-geo"
+    monkeypatch.delenv("GEOAPIFY_API_KEY")
+    assert runtime.geoapify_api_key() is None
+    monkeypatch.setenv("GEOAPIFY_API_KEY_PARAM", "/clearair/geoapify-api-key")
+    ssm = use(monkeypatch, FakeSSM({"/clearair/geoapify-api-key": "geo-s3cret"}))
+    assert runtime.geoapify_api_key() == "geo-s3cret"
+    runtime.geoapify_api_key()
+    assert ssm.calls == [("/clearair/geoapify-api-key", True)]  # cached
+
+
+def test_geoapify_key_failure_is_none_and_never_logs_the_key(monkeypatch, capsys):
+    monkeypatch.setenv("GEOAPIFY_API_KEY_PARAM", "/clearair/geoapify-api-key")
+    use(monkeypatch, FakeSSM(error=FakeClientError("AccessDeniedException")))
+    assert runtime.geoapify_api_key() is None
+    log = json.loads(capsys.readouterr().out)
+    assert log["event"] == "geoapify_key_unavailable" and log["code"] == "AccessDeniedException"

@@ -187,6 +187,67 @@ A gap with `"to": null` means the station is silent now. Readings are sampled ea
 ingest job runs, so the history is only as fine-grained as the schedule. An unknown station
 returns an empty `readings` list, not an error. Times are UTC.
 
+### `GET /finder`
+Smart Ground Finder: up to 5 cricket grounds near a point, ranked by **modelled** air quality
+for one practice window **today (IST)**. Grounds come from Geoapify (OpenStreetMap data); air
+quality is the Open-Meteo / CAMS forecast only, with no station measurements. Outside fixture
+mode it calls Geoapify and Open-Meteo on each request (it is not ingested); ground searches are
+cached in memory per warm Lambda for 24 h, shared by searches within about 1 km.
+
+Query:
+
+| Param | Required | Rule |
+|---|---|---|
+| `lat`, `lon` | yes | decimal degrees inside India |
+| `radius_km` | no | 1–25, default 10 |
+| `start` | yes | start hour today in IST, 0–23; must not be in the past |
+| `hours` | no | 1–3, default 2; the window must end by midnight IST |
+| `date` | no | if sent, must be today's IST date (`YYYY-MM-DD`) |
+
+Rules: a ground is rated only if PM2.5 **and** PM10 exist for every forecast hour that overlaps
+the window (forecast hours start at half past in IST, so a 2-hour window touches 3 of them);
+otherwise it is counted in `counts.not_rated` and never recommended. Window AQI is the worst
+hour. Grounds in one 0.1° forecast cell get identical values and `tied_with` > 0. Confidence is
+a heuristic, `lead_factor × 0.5` (never above Medium).
+
+`outcome`: `ok`, `no_grounds`, `insufficient_data` (forecast missing or too short; `message`
+says which), `grounds_unavailable` or `forecast_unavailable` (both 503, `Retry-After: 60`).
+```json
+{"data_mode": "live", "outcome": "ok", "message": "",
+ "window": {"date": "2026-12-20", "start": "2026-12-20T15:00:00+05:30", "end": "2026-12-20T17:00:00+05:30",
+            "hours": 2, "lead_h": 1.0, "timezone": "Asia/Kolkata"},
+ "search": {"lat": 28.6315, "lon": 77.2167, "radius_km": 10, "searched_km": 10, "complete": true,
+            "places_scanned": 412, "cached": false, "warnings": []},
+ "counts": {"found": 9, "rated": 9, "not_rated": 0, "shown": 5},
+ "results": [{"rank": 1, "name": "Karnail Singh Stadium", "named": true, "distance_km": 0.7,
+              "lat": 28.64, "lon": 77.21, "kind": "stadium", "area": "Paharganj", "access": null,
+              "osm_url": "https://www.openstreetmap.org/way/...", "aqi": 353, "aqi_low": 299, "aqi_high": 437,
+              "category": "Very Poor", "dominant": "pm25", "verdict": "Avoid",
+              "confidence": 0.5, "confidence_label": "Medium", "forecast_cell": "28.6,77.2", "tied_with": 3,
+              "hourly": [{"time": "2026-12-20T14:30:00+05:30", "pm25": 150.2, "pm10": 210.0, "aqi": 350}]}],
+ "notes": ["Only places tagged for cricket in OpenStreetMap are found. ..."],
+ "forecast": {"kind": "modelled", "source": "open-meteo", "model": "CAMS (via Open-Meteo)",
+              "fetched_at": "...", "covers_until": "2026-12-22T05:30:00+05:30"},
+ "labels": {"data": "Modelled forecast (CAMS via Open-Meteo), not a station reading.", "confidence": "Heuristic: ...", "tie": "..."},
+ "aqi_standard": "naqi", "aqi_method_note": "...",
+ "attribution": ["Powered by Geoapify · © OpenStreetMap contributors",
+                 "Air quality: Open-Meteo.com (CC BY 4.0), based on CAMS / Copernicus"]}
+```
+(Illustrative values.) In fixture mode the grounds and values are made up and the body has
+`fixture_note`.
+
+### `GET /places`
+Place search for the finder (Geoapify Autocomplete, India only, up to 5 matches, 1 credit per
+uncached query; cached in memory for 24 h). Query: `q`, 3–100 characters.
+```json
+{"data_mode": "live", "query": "Dadar, Mumbai", "cached": false,
+ "places": [{"name": "Dadar", "label": "Dadar, Ranade Road Extension, Dadar West, Mumbai - 400028, MH, India",
+             "lat": 19.019, "lon": 72.843, "kind": "amenity", "city": "Mumbai", "state": "Maharashtra"}],
+ "attribution": "Powered by Geoapify · © OpenStreetMap contributors"}
+```
+Show `label`, not just `name`: two places can share a name. In fixture mode `places` is a sample
+list of city centres and the body has `fixture_note`. On failure: 503 `places_unavailable`.
+
 ## Errors
 
 All errors: `{"error": {"code": "...", "message": "..."}}`.
@@ -196,12 +257,17 @@ All errors: `{"error": {"code": "...", "message": "..."}}`.
 | 400 | `unknown_scenario` | `scenario` is not a known fixture scenario |
 | 400 | `scenario_not_allowed` | `scenario` sent while serving live or stored data |
 | 400 | `history_unavailable` | `/history` outside stored mode |
-| 400 | `bad_request` | `/history` without `station`, or `hours` outside 1–168 |
+| 400 | `bad_request` | `/history` without `station`, or `hours` outside 1–168; `/finder` or `/places` with a missing or malformed parameter |
+| 400 | `outside_india` | `/finder` point outside India |
+| 400 | `bad_radius` | `/finder` `radius_km` outside 1–25 |
+| 400 | `bad_start`, `bad_hours`, `start_in_past`, `ends_after_today`, `date_not_today` | `/finder` window not allowed (today only, IST, 1–3 h, future start) |
 | 404 | `not_found` | unknown path |
 | 405 | `method_not_allowed` | anything but `GET`/`HEAD`/`OPTIONS` (`Allow` header set) |
 | 500 | `config_error` | bad `CLEARAIR_DATA_MODE`, invalid `grounds.json` (message lists the problems), or stored mode with no store configured |
 | 500 | `internal_error` | unexpected failure; details are logged, never returned |
 | 503 | `store_unavailable` | `/history` could not read the store |
+| 503 | `grounds_unavailable`, `forecast_unavailable` | `/finder` could not search Geoapify or fetch the forecast; full body plus `error`, `Retry-After: 60`, nothing recommended |
+| 503 | `places_unavailable` | `/places` could not reach Geoapify (or no key is configured) |
 | 503 | `providers_unavailable` | every provider failed; the full body is still returned (with `status: "unavailable"`) plus `error`, and `Retry-After: 300` |
 
 A single provider failing is **not** an HTTP error: the response is 200 with that provider's
@@ -225,4 +291,5 @@ configure CORS on the function URL instead, so headers are not sent twice. `OPTI
 | `CLEARAIR_TABLE` | – | DynamoDB table for stored mode and the ingest job |
 | `CLEARAIR_STORE_FILE` | – | local JSON store instead of DynamoDB (development) |
 | `OPENAQ_API_KEY` | – | OpenAQ key for live measurements |
+| `GEOAPIFY_API_KEY` | – | Geoapify key for `/finder` and `/places` outside fixture mode (on AWS: `GEOAPIFY_API_KEY_PARAM`, an SSM SecureString name) |
 | `CORS_ALLOW_ORIGIN` | – | set for local development only |

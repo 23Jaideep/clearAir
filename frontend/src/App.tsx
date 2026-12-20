@@ -3,13 +3,14 @@ import { ApiError, SCENARIOS, fetchRecommendation, loadDemo, type Scenario } fro
 import { ComparisonChart } from "./components/ComparisonChart";
 import { ForecastChart } from "./components/ForecastChart";
 import { GroundCard } from "./components/GroundCard";
+import { GroundFinder } from "./components/GroundFinder";
 import { Header, Toolbar } from "./components/Header";
 import { FixtureBanner, Notes } from "./components/Notes";
 import { Recommendation } from "./components/Recommendation";
 import { LoadError, Loading, Unavailable } from "./components/StatusScreens";
 import type { Loaded } from "./types";
 import { useNow } from "./useNow";
-import { GroundFinder } from "./finder/GroundFinder";
+import { GroundFinder as GroundFinderPreview } from "./finder/GroundFinder";
 
 export const REFRESH_MS = 5 * 60_000;
 
@@ -59,7 +60,7 @@ export default function App() {
       <Header theme={theme} onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} />
       <ViewTabs view={view} onView={chooseView} />
       {view === "finder"
-        ? <main id="main" className="main"><GroundFinder /></main>
+        ? <main id="main" className="main"><GroundFinderPreview /></main>
         : <AirDashboard />}
     </div>
   );
@@ -144,6 +145,9 @@ function AirDashboard() {
         {data && data.status === "unavailable" && <Unavailable data={data} onRetry={() => void load()} />}
         {data && data.status !== "unavailable" && <Dashboard loaded={loaded!} nowMs={nowMs} />}
       </main>
+
+      {/* The finder always uses the real clock (not a demo snapshot's); useNow re-renders every 30 s. */}
+      <GroundFinder nowMs={Date.now()} demo={demo} />
 
       {data && <Notes notes={data.notes} />}
     </>

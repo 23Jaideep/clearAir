@@ -4,9 +4,12 @@ Description: >
   Clear Air Window - pick a cricket practice ground and time during winter smog.
   EventBridge schedule -> ingest Lambda -> DynamoDB <- API Lambda (function URL) <- Amplify-hosted frontend.
 
-# Before the first deploy, create two SSM parameters (see docs/deploy.md):
-#   /clearair/grounds          String        the contents of config/grounds.json
-#   /clearair/openaq-api-key   SecureString  your OpenAQ key (never put it in this template)
+# Before the first deploy, create these SSM parameters (see docs/deploy.md):
+#   /clearair/grounds            String        the contents of config/grounds.json
+#   /clearair/openaq-api-key     SecureString  your OpenAQ key (never put it in this template)
+#   /clearair/geoapify-api-key   SecureString  Geoapify key for the ground finder (/finder, /places).
+#                                              Optional: without it those two routes return 503
+#                                              and everything else works as before.
 
 Parameters:
   GroundsParameterName:
@@ -19,6 +22,11 @@ Parameters:
     Default: /clearair/openaq-api-key
     AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
     Description: SSM SecureString parameter holding the OpenAQ API key.
+  GeoapifyApiKeyParameterName:
+    Type: String
+    Default: /clearair/geoapify-api-key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: SSM SecureString parameter holding the Geoapify API key (ground finder, API function only).
   ScheduleExpression:
     Type: String
     Default: rate(15 minutes)
@@ -131,7 +139,7 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: Clear Air Window API (/health, /grounds, /recommendation, /history) over stored data.
+      Description: Clear Air Window API (/health, /grounds, /recommendation, /history over stored data; /finder, /places live via Geoapify and Open-Meteo).
       Handler: clearair.api.handler.lambda_handler
       Timeout: 10
       LoggingConfig:
@@ -139,6 +147,7 @@ Resources:
       Environment:
         Variables:
           CLEARAIR_DATA_MODE: stored
+          GEOAPIFY_API_KEY_PARAM: !Ref GeoapifyApiKeyParameterName
       Policies:
         - Version: "2012-10-17"
           Statement:
@@ -150,6 +159,10 @@ Resources:
               Effect: Allow
               Action: ssm:GetParameter
               Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroundsParameterName}
+            - Sid: ReadFinderKey             # SecureString with the default aws/ssm key: no extra KMS grant needed
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeoapifyApiKeyParameterName}
 
   ApiFunctionUrl:
     Type: AWS::Lambda::Url

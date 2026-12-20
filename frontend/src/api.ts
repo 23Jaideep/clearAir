@@ -1,4 +1,4 @@
-import type { Loaded, RecommendationResponse, StationHistory } from "./types";
+import type { FinderResponse, Loaded, PlacesResponse, RecommendationResponse, StationHistory } from "./types";
 
 export const SCENARIOS = ["hard_part", "no_data", "disagreeing_stations", "all_stale", "provider_down"] as const;
 export type Scenario = (typeof SCENARIOS)[number];
@@ -78,6 +78,71 @@ export async function fetchHistory(stationId: string, hours: number, signal?: Ab
   // Errors are {"error": {"code", "message"}}: show the API's own message.
   const err = (body as { error?: { message?: string } })?.error;
   throw new ApiError(err?.message ?? `The API answered HTTP ${resp.status}.`, "http", resp.status);
+}
+
+async function getJson(url: URL, signal?: AbortSignal): Promise<{ resp: Response; body: unknown }> {
+  let resp: Response;
+  try {
+    resp = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ApiError(`Can't reach the API at ${API_URL}.`, "network");
+  }
+  try {
+    return { resp, body: await resp.json() };
+  } catch {
+    throw new ApiError(`The API answered HTTP ${resp.status} without JSON.`, "parse", resp.status);
+  }
+}
+
+function apiMessage(body: unknown, status: number): string {
+  return (body as { error?: { message?: string } })?.error?.message ?? `The API answered HTTP ${status}.`;
+}
+
+/** Finder limits; the API enforces the same ones. */
+export const FINDER_RADII = [5, 10, 15, 20, 25] as const;
+export const FINDER_DEFAULT_RADIUS = 10;
+export const FINDER_HOURS = [1, 2, 3] as const;
+
+export interface FinderQuery {
+  lat: number;
+  lon: number;
+  radiusKm: number;
+  /** Start hour today, IST. */
+  start: number;
+  hours: number;
+  /** Today's IST date, YYYY-MM-DD. */
+  date: string;
+}
+
+function isFinder(x: unknown): x is FinderResponse {
+  return !!x && typeof x === "object" && "outcome" in x && "results" in x && "counts" in x;
+}
+
+/**
+ * Ground finder (GET /finder). A 503 still carries a full body with `outcome` and a message,
+ * so it is returned as data; only malformed requests (400) and unreachable APIs throw.
+ */
+export async function fetchFinder(q: FinderQuery, signal?: AbortSignal): Promise<FinderResponse> {
+  const url = new URL(`${API_URL}/finder`);
+  url.searchParams.set("lat", q.lat.toFixed(5));
+  url.searchParams.set("lon", q.lon.toFixed(5));
+  url.searchParams.set("radius_km", String(q.radiusKm));
+  url.searchParams.set("start", String(q.start));
+  url.searchParams.set("hours", String(q.hours));
+  url.searchParams.set("date", q.date);
+  const { resp, body } = await getJson(url, signal);
+  if (isFinder(body)) return body;
+  throw new ApiError(apiMessage(body, resp.status), "http", resp.status);
+}
+
+/** Place search for the finder (GET /places). */
+export async function fetchPlaces(text: string, signal?: AbortSignal): Promise<PlacesResponse> {
+  const url = new URL(`${API_URL}/places`);
+  url.searchParams.set("q", text);
+  const { resp, body } = await getJson(url, signal);
+  if (resp.ok && body && typeof body === "object" && "places" in body) return body as PlacesResponse;
+  throw new ApiError(apiMessage(body, resp.status), "http", resp.status);
 }
 
 const demoModules = import.meta.glob<{ default: RecommendationResponse }>("./demo/*.json");

@@ -15,7 +15,7 @@ from clearair.providers.fixtures import FixtureProvider
 
 NOW = datetime(2026, 12, 19, 2, 30, tzinfo=timezone.utc)
 ENV = ("CLEARAIR_DATA_MODE", "CLEARAIR_SCENARIO", "CLEARAIR_CONFIG", "OPENAQ_API_KEY", "CORS_ALLOW_ORIGIN",
-       "CLEARAIR_TABLE", "CLEARAIR_STORE_FILE")
+       "CLEARAIR_TABLE", "CLEARAIR_STORE_FILE", "GEOAPIFY_API_KEY", "GEOAPIFY_API_KEY_PARAM")
 
 
 @pytest.fixture(autouse=True)
@@ -45,7 +45,7 @@ def test_health():
 
 
 def test_root_lists_endpoints_and_trailing_slash_ok():
-    assert call("/")[2]["endpoints"] == ["/grounds", "/health", "/history", "/recommendation"]
+    assert call("/")[2]["endpoints"] == ["/finder", "/grounds", "/health", "/history", "/places", "/recommendation"]
     assert call("/health/")[0] == 200
 
 
