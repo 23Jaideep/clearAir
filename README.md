@@ -62,15 +62,6 @@ Built, tested (backend 482 tests, frontend 66) and deployed.
 | Ground finder for a time window today (`/finder`) | done, live |
 | Website on Amplify | done, live |
 
-## How we built it
-
-We built most of the system on 19 December: the data sources, the confidence
-model, the comparison engine, the AWS stack and the first version of the
-website. We created this repo and started committing on 20 December, so the
-first commit contains the work from the 19th. The later commits show what we
-added on the final day: station history, the Ground Finder, the switch to real
-data only, and the search for grounds near any place in India.
-
 ## Layout
 
 ```
