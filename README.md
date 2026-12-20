@@ -1,27 +1,66 @@
 # Clear Air Window
 
-Helps a campus cricket captain pick a practice time and ground during winter smog.
-It compares nearby air-quality station readings, shows when each station last
-reported, and is explicit about how much to trust each comparison when one ground
-has a station next door and another only has a distant, hours-old reading.
+**Live site:** https://main.d35k9lp5t8p0gl.amplifyapp.com
+
+Helps a campus cricket captain pick a practice **ground and time** during winter smog. It compares
+nearby air-quality station readings, shows when each station last reported, and is explicit about
+how much to trust each comparison.
+
+## The hard part, and how it is solved
+
+One ground may have a monitoring station next door; another only a distant reading from hours ago.
+Comparing their AQI numbers directly would be unfair, so every ground gets:
+
+- **A confidence**: each station's reading is weighted by **freshness** (how long ago it reported),
+  **proximity** (how far away it is) and **completeness**, then by how well the stations **agree**.
+- **A plausible AQI range** that widens as confidence falls (about ±15% for a perfect on-site
+  station, up to "half to double" with no confidence).
+- **A decision that won't be fooled by weak evidence**: a ground that merely *looks* cleaner on
+  distant or old readings only wins if even its pessimistic AQI beats the better-evidenced ground.
+  Outcomes: `clear`, `safer_choice`, `close_call`, `only_option`, `insufficient_data`.
+- **When**: the best practice window from the hourly forecast at the chosen ground, calibrated by
+  its measured air. Forecasts are always labelled as modelled, never as measurements.
+
+Real example on the live site (Delhi worked example): IIIT Delhi Cricket Ground has a station
+0.3 km away; a cricket pitch near the Badarpur border only has stations 3.6 km and more away. The
+pitch *looks* cleaner (AQI ~245 vs ~335), but its range (119-333) is wide, so the app calls it a
+**close call** instead of crowning it.
+
+## How to use it
+
+1. Open the site and choose **where your team plays**: search a place in India or use your location.
+2. The app finds the real cricket grounds near it (OpenStreetMap) and compares the nearest four with
+   live station readings (OpenAQ) and the forecast (Open-Meteo): recommendation, confidence and range
+   per ground, every station's distance and last report, and the best time.
+3. Or open the **worked example**: three real Delhi grounds, collected every 15 minutes, with
+   per-station history.
+
+Only real data is shown. Made-up scenarios exist only in the tests and for local development.
+
+## AWS architecture
+
+| Service | Role |
+|---|---|
+| **EventBridge** | runs the ingest Lambda every 15 minutes |
+| **Lambda** | ingest: fetches OpenAQ + Open-Meteo for the configured grounds and stores snapshots; API (function URL): `/recommendation`, `/history`, `/nearby`, `/finder`, `/places` |
+| **DynamoDB** | single table: raw snapshots, validated station readings (8-day TTL, for history), run summaries |
+| **Amplify** | hosts the React/Vite website |
+
+Also: SSM Parameter Store (grounds list, API keys as SecureStrings), CloudWatch logs and an
+ingest-failure alarm. Infrastructure is one SAM template: [infra/template.yaml](infra/template.yaml).
 
 ## Status
 
-Complete: all planned phases are built, tested and deployed to AWS. The station history view
-(below) was added afterwards and is not deployed yet.
+Built, tested (backend 482 tests, frontend 66) and deployed.
 
-| Phase | What | State |
-|---|---|---|
-| 0 | Project foundation | done |
-| 1 | Data contracts, input validation, config loading | done |
-| 2 | Data providers (fixtures, OpenAQ, Open-Meteo) | done |
-| 3 | Cross-ground comparison and service layer | done |
-| 4 | API and local dev server | done |
-| 5 | Frontend | done |
-| 6 | Persistence and ingest job | done |
-| 7 | AWS infrastructure (SAM) | done |
-| 8 | Deployment | done: https://main.d35k9lp5t8p0gl.amplifyapp.com |
-| – | Station history view (frontend, uses the existing `/history` endpoint) | built and tested, not deployed yet |
+| Part | State |
+|---|---|
+| Comparison engine (confidence, ranges, decisions, time windows) | done |
+| Providers: OpenAQ (stations), Open-Meteo (forecast), Geoapify (grounds and places) | done |
+| Scheduled ingest + DynamoDB storage + station history | done, live |
+| Compare the grounds near any place in India (`/nearby`) | done, live |
+| Ground finder for a time window today (`/finder`) | done, live |
+| Website on Amplify | done, live |
 
 ## Layout
 
@@ -38,6 +77,7 @@ backend/
     siting.py      suggests *sample* ground locations from real station positions
     compare.py     compares grounds with uneven evidence (plausible AQI ranges) and explains why
     service.py     build_recommendation(): providers -> validation -> confidence -> windows -> compare
+    nearby.py      /nearby: real grounds near a point, compared live with the same method
     api/handler.py Lambda function URL handler: /health, /grounds, /recommendation, /history
     snapshot.py    provider results <-> JSON, for storage
     store/         LocalStore (JSON file, dev/tests) and DynamoStore (single table); see docs/storage.md
