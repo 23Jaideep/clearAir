@@ -63,8 +63,8 @@ function serve(routes: { places?: () => Response; finder?: () => Response }) {
   return fn;
 }
 
-function show(nowMs = NOW, demo = false) {
-  return render(<GroundFinder nowMs={nowMs} demo={demo} />);
+function show(nowMs = NOW) {
+  return render(<GroundFinder nowMs={nowMs} />);
 }
 
 async function pickDadar() {
@@ -236,16 +236,6 @@ describe("results", () => {
     await pickDadar();
     fireEvent.click(screen.getByRole("button", { name: "Find grounds" }));
     expect(await screen.findByText(/listed least polluted first/)).toBeTruthy();
-  });
-});
-
-describe("offline demo", () => {
-  it("explains the finder needs live data and makes no calls", () => {
-    const fetch = serve({});
-    show(NOW, true);
-    expect(screen.getByText(/isn't part of the offline demo/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Find grounds" })).toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

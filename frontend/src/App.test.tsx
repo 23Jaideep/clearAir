@@ -1,12 +1,20 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import hardPart from "./demo/hard_part.json";
-import providerDown from "./demo/provider_down.json";
+import noData from "./test-data/no_data.json";
+import hardPart from "./test-data/hard_part.json";
+import providerDown from "./test-data/provider_down.json";
 import type { RecommendationResponse } from "./types";
 
 function setUrl(search: string) {
   window.history.replaceState(null, "", `/${search}`);
+}
+
+/** Serve a recorded (made-up, test-only) API response with the clock set to when it was recorded. */
+function serveRecorded(body: { generated_at: string }, status = 200, timers: Parameters<typeof vi.useFakeTimers>[0] = { toFake: ["Date"] }) {
+  vi.useFakeTimers(timers);
+  vi.setSystemTime(new Date(body.generated_at));
+  return mockFetch(body, status);
 }
 
 function mockFetch(body: unknown, status = 200) {
@@ -27,9 +35,9 @@ afterEach(() => {
   setUrl("");
 });
 
-describe("offline demo", () => {
+describe("dashboard (recorded test responses served through a mocked API)", () => {
   it("renders the recommendation, both charts and both grounds", async () => {
-    setUrl("?demo=1&scenario=hard_part");
+    serveRecorded(hardPart);
     render(<App />);
     const hero = await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     expect(hero.textContent).toContain("Sample Ground A");
@@ -39,11 +47,11 @@ describe("offline demo", () => {
     expect(screen.getByText(/Forecast by hour at/)).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(screen.getByText(/Made-up data\./)).toBeTruthy();
-    expect(screen.getByText("Offline demo (recorded)")).toBeTruthy();
+    expect(screen.getByText("Fixture data (made up)")).toBeTruthy();
   });
 
-  it("reads ages against the recording time, so the distant station is still 9 h old", async () => {
-    setUrl("?demo=1&scenario=hard_part");
+  it("shows how old each reading is: next-door station 18 min, distant station 9 h", async () => {
+    serveRecorded(hardPart);
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     expect(screen.getByText(/reported 18 min ago/)).toBeTruthy();
@@ -51,8 +59,7 @@ describe("offline demo", () => {
   });
 
   it("keeps ageing readings while the page stays open", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    setUrl("?demo=1&scenario=hard_part");
+    serveRecorded(hardPart, 200, { shouldAdvanceTime: true });
     render(<App />);
     await screen.findByText(/reported 18 min ago/);
     await act(async () => { vi.advanceTimersByTime(2 * 3_600_000); });
@@ -62,7 +69,7 @@ describe("offline demo", () => {
   });
 
   it("puts the chosen ground first and marks it", async () => {
-    setUrl("?demo=1&scenario=hard_part");
+    serveRecorded(hardPart);
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     const [first] = screen.getAllByRole("article");
@@ -70,7 +77,7 @@ describe("offline demo", () => {
   });
 
   it("offers a table view for each chart", async () => {
-    setUrl("?demo=1&scenario=hard_part");
+    serveRecorded(hardPart);
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     const toggles = screen.getAllByRole("button", { name: "Show as table" });
@@ -81,25 +88,25 @@ describe("offline demo", () => {
   });
 
   it("shows no AQI guess when there is no measured data", async () => {
-    setUrl("?demo=1&scenario=no_data");
+    serveRecorded(noData);
     render(<App />);
     expect(await screen.findByText("Not enough measured data to compare grounds")).toBeTruthy();
     expect(screen.getByText(/Forecast only/)).toBeTruthy();
   });
 
   it("shows the unavailable screen when every provider is down", async () => {
-    setUrl("?demo=1&scenario=provider_down");
+    serveRecorded(providerDown, 503);
     render(<App />);
     expect(await screen.findByText("Air-quality data is unavailable right now")).toBeTruthy();
     expect(screen.queryByText(/Practice at/)).toBeNull();
   });
 
-  it("switches scenario from the toolbar", async () => {
-    setUrl("?demo=1&scenario=hard_part");
+  it("switches fixture scenario from the toolbar (local development API only)", async () => {
+    const fetchFn = serveRecorded(hardPart);
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     fireEvent.change(screen.getByRole("combobox", { name: "Scenario" }), { target: { value: "no_data" } });
-    expect(await screen.findByText("Not enough measured data to compare grounds")).toBeTruthy();
+    await waitFor(() => expect(String((fetchFn.mock.calls.at(-1) as unknown[])[0])).toMatch(/scenario=no_data$/));
     expect(window.location.search).toContain("scenario=no_data");
   });
 });
@@ -157,12 +164,21 @@ describe("API mode", () => {
     expect(await screen.findByText("Air-quality data is unavailable right now")).toBeTruthy();
   });
 
-  it("explains a network failure and offers the offline demo", async () => {
+  it("explains a network failure and offers a retry, never made-up data", async () => {
     setUrl("");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     render(<App />);
     expect(await screen.findByText("Couldn't load air-quality data")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open the offline demo" }).getAttribute("href")).toBe("?demo=1");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /demo/i })).toBeNull();
+  });
+
+  it("ignores the old ?demo=1 link and loads real data from the API", async () => {
+    setUrl("?demo=1");
+    const fetchFn = mockFetch({ ...hardPart, generated_at: new Date().toISOString() });
+    render(<App />);
+    await screen.findByRole("heading", { level: 2, name: /Practice at/ });
+    expect(fetchFn).toHaveBeenCalled();
   });
 
   it("keeps the last good data when a refresh fails", async () => {
@@ -214,16 +230,9 @@ describe("station history", () => {
     expect(historyCall).toMatch(/\/history\?station=fx-1&hours=24$/);
   });
 
-  it("is not offered for fixture data or the offline demo, which keep no history", async () => {
+  it("is not offered for fixture data, which keeps no history", async () => {
     setUrl("?scenario=hard_part");
     mockFetch({ ...hardPart, generated_at: new Date().toISOString() });
-    render(<App />);
-    await screen.findByRole("heading", { level: 2, name: /Practice at/ });
-    expect(screen.queryAllByRole("button", { name: /Show history/ })).toHaveLength(0);
-    cleanup();
-    vi.unstubAllGlobals();
-
-    setUrl("?demo=1&scenario=hard_part");
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     expect(screen.queryAllByRole("button", { name: /Show history/ })).toHaveLength(0);
@@ -232,7 +241,7 @@ describe("station history", () => {
 
 describe("theme", () => {
   it("toggles and remembers the theme", async () => {
-    setUrl("?demo=1");
+    serveRecorded(hardPart);
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
     expect(document.documentElement.dataset.theme).toBe("light");

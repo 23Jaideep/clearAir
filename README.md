@@ -54,14 +54,14 @@ backend/
     probe_providers.py   opt-in live check: near / forecast / suggest
     recommend.py         full recommendation: --scenario <name> (offline) or --live (real grounds)
     dev_server.py        local HTTP server running the real handler (port 8000)
-    export_demo.py       records each fixture scenario's API response into frontend/src/demo/
+    export_demo.py       records each fixture scenario's API response into frontend/src/test-data/ (tests only)
     ingest_once.py       run the ingest job locally (or --every 15 to keep collecting)
   tests/           (tests/providers/data holds saved API responses; tests never use the network)
 frontend/          React + TypeScript (Vite) dashboard
-  src/App.tsx      loads from the API (or the offline demo), refreshes every 5 min, keeps ages ticking
+  src/App.tsx      loads from the API, refreshes every 5 min, keeps ages ticking
   src/components/  recommendation, comparison range plot, hourly forecast, ground cards with station meters,
                    station history (stored data only)
-  src/demo/        recorded responses for the offline demo (?demo=1)
+  src/test-data/   recorded fixture responses (made up), used only by the tests
 infra/
   template.yaml    SAM: EventBridge schedule, 2 Lambdas, function URL, DynamoDB, Amplify, IAM, logs
   samconfig.toml   sam build/deploy defaults (stack "clearair", us-east-1, asks before applying)
@@ -137,16 +137,16 @@ npm test           # component and formatting tests
 npm run build      # type-check and production build into frontend/dist
 ```
 
-URL options: `?scenario=<name>` picks a fixture scenario (fixture mode only); `?demo=1` runs with no
-backend at all, from responses recorded by `python backend/scripts/export_demo.py` (re-run it after
-changing the backend's output). Every chart has a "Show as table" view; light and dark themes follow
+URL option: `?scenario=<name>` picks a fixture scenario when a local development API serves
+fixture data; the deployed API serves only real data and refuses it. There is no offline demo:
+the website only ever shows real data. Every chart has a "Show as table" view; light and dark themes follow
 the system and can be toggled.
 
 **Station history.** When the API serves stored data (the deployed site, or `dev_server.py --stored`
 locally), each station row has "Show history": that station's stored reports over 24 h, 3 days or
 7 days, for PM2.5 or PM10, from `GET /history`. Gaps of more than 2 h without a report are shaded
-and the line is never drawn across them; a station that is silent now is flagged. Fixture, live and
-offline-demo data keep no history, so the button is hidden there.
+and the line is never drawn across them; a station that is silent now is flagged. Fixture and live
+data keep no history, so the button is hidden there.
 
 ## How grounds are compared
 
@@ -158,7 +158,7 @@ better-evidenced ground's best estimate. Outcomes: `clear`, `safer_choice`, `clo
 ground, calibrated by its measurements.
 
 ```
-python scripts/recommend.py --scenario hard_part   # offline demo of the hard part
+python scripts/recommend.py --scenario hard_part   # made-up example of the hard part (local, for development)
 python scripts/recommend.py --live                 # real grounds; needs OPENAQ_API_KEY for measurements
 ```
 

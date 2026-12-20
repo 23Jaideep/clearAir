@@ -10,7 +10,7 @@ export function Loading() {
   );
 }
 
-export function LoadError({ message, onRetry, demoHref }: { message: string; onRetry: () => void; demoHref: string }) {
+export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <section className="state state--error" role="alert">
       <h2>Couldn't load air-quality data</h2>
@@ -18,7 +18,6 @@ export function LoadError({ message, onRetry, demoHref }: { message: string; onR
       <p className="muted">If you're running locally, start the API with <code>python backend/scripts/dev_server.py</code>.</p>
       <div className="state__actions">
         <button type="button" className="button" onClick={onRetry}>Try again</button>
-        <a className="button button--ghost" href={demoHref}>Open the offline demo</a>
       </div>
     </section>
   );

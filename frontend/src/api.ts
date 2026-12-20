@@ -144,17 +144,3 @@ export async function fetchPlaces(text: string, signal?: AbortSignal): Promise<P
   if (resp.ok && body && typeof body === "object" && "places" in body) return body as PlacesResponse;
   throw new ApiError(apiMessage(body, resp.status), "http", resp.status);
 }
-
-const demoModules = import.meta.glob<{ default: RecommendationResponse }>("./demo/*.json");
-
-/**
- * Offline demo: a recorded API response. Its ages are kept as they were when it was
- * recorded by reading it against a clock shifted back to `generated_at`.
- */
-export async function loadDemo(scenario: Scenario): Promise<Loaded> {
-  const load = demoModules[`./demo/${scenario}.json`];
-  if (!load) throw new ApiError(`No demo snapshot for ${scenario}.`, "parse");
-  const data = (await load()).default;
-  const now = Date.now();
-  return { data, source: "demo", clockOffsetMs: Date.parse(data.generated_at) - now, receivedAt: now };
-}

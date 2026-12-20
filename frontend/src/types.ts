@@ -185,12 +185,12 @@ export interface StationHistory {
   note: string;
 }
 
-export type Source = "api" | "demo";
+export type Source = "api";
 
 export interface Loaded {
   data: RecommendationResponse;
   source: Source;
-  /** Add to Date.now() to get the clock the data should be read against (demo snapshots). */
+  /** Add to Date.now() to get the clock the data should be read against (0 for live data). */
   clockOffsetMs: number;
   receivedAt: number;
 }

@@ -19,7 +19,7 @@ const KIND_LABEL: Record<FinderGround["kind"], string> = {
  * practice window today (IST). Only today can be chosen and only hours that are still ahead;
  * the API applies the same rules and never recommends a ground with incomplete forecast data.
  */
-export function GroundFinder({ nowMs, demo }: { nowMs: number; demo: boolean }) {
+export function GroundFinder({ nowMs }: { nowMs: number }) {
   const [spot, setSpot] = useState<Spot | null>(null);
   const [hours, setHours] = useState<number>(2);
   const [start, setStart] = useState<number | null>(null);
@@ -33,15 +33,6 @@ export function GroundFinder({ nowMs, demo }: { nowMs: number; demo: boolean }) 
   const today = istToday(nowMs);
   const options = startOptions(nowMs, hours);
   const chosenStart = start !== null && options.includes(start) ? start : options[0] ?? null;
-
-  if (demo) {
-    return (
-      <section className="finder card" aria-labelledby="finder-title">
-        <h2 id="finder-title" className="finder__title">Find a ground near you</h2>
-        <p className="muted">The ground finder searches live map and forecast data, so it isn't part of the offline demo.</p>
-      </section>
-    );
-  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

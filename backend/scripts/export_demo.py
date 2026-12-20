@@ -1,9 +1,10 @@
-"""Write the frontend's offline demo snapshots: one real API response per fixture scenario.
+"""Write the frontend's test data: one API response per fixture scenario (made-up values).
 
-  python scripts/export_demo.py                  # -> ../frontend/src/demo/<scenario>.json
+  python scripts/export_demo.py                  # -> ../frontend/src/test-data/<scenario>.json
 
-Uses the actual Lambda handler in fixture mode at a fixed moment (08:00 IST), so the
-demo shows exactly what the API returns, with no network and no randomness.
+Uses the actual Lambda handler in fixture mode at a fixed moment (08:00 IST), so the frontend
+tests see exactly what the API returns, with no network and no randomness. These files are
+only imported by tests; the website never loads them.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from clearair.api.handler import lambda_handler  # noqa: E402
 from clearair.providers.fixtures import list_scenarios  # noqa: E402
 
 AT = datetime(2026, 12, 19, 2, 30, tzinfo=timezone.utc)  # 08:00 IST
-OUT = ROOT.parent / "frontend" / "src" / "demo"
+OUT = ROOT.parent / "frontend" / "src" / "test-data"
 
 
 def main() -> int:

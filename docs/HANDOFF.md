@@ -102,8 +102,8 @@ cd backend; python -m pytest -q                       # 315 tests, no network, n
 python scripts/dev_server.py                          # fixture API on :8000
 python scripts/dev_server.py --live                   # real providers (needs OPENAQ_API_KEY)
 python scripts/ingest_once.py; python scripts/dev_server.py --stored   # local stored mode (.data/store.json)
-python scripts/export_demo.py                         # re-record frontend/src/demo/*.json after changing API output
-cd frontend; npm run dev                              # :5173; ?scenario=<name>, ?demo=1 (offline)
+python scripts/export_demo.py                         # re-record frontend/src/test-data/*.json (tests only) after changing API output
+cd frontend; npm run dev                              # :5173; ?scenario=<name> against a local fixture API
 npm test; npm run build                               # tests; typecheck + build
 ```
 On Windows, set `PYTHONIOENCODING=utf-8` for scripts that print µ/± characters.

@@ -22,13 +22,13 @@ export function Header({ theme, onToggleTheme }: { theme: "light" | "dark"; onTo
   );
 }
 
-/** One filter row above everything it scopes. Scenario choice only exists for fixture/demo data. */
+/** One filter row above everything it scopes. Scenario choice only exists for fixture data (local development). */
 export function Toolbar({ loaded, scenario, onScenario, onRefresh, refreshing, nowMs }: {
   loaded: Loaded | null; scenario: Scenario | null; onScenario: (s: Scenario) => void;
   onRefresh: () => void; refreshing: boolean; nowMs: number;
 }) {
-  const mode = loaded?.source === "demo" ? "demo" : loaded?.data.data_mode;
-  const canPick = mode === "fixture" || mode === "demo";
+  const mode = loaded?.data.data_mode;
+  const canPick = mode === "fixture";
   const current = scenario ?? (loaded?.data.scenario as Scenario | undefined) ?? "hard_part";
   return (
     <div className="toolbar" role="toolbar" aria-label="Data controls">
@@ -41,11 +41,11 @@ export function Toolbar({ loaded, scenario, onScenario, onRefresh, refreshing, n
         </label>
       )}
       <span className={`mode mode--${mode ?? "unknown"}`}>
-        {mode === "live" ? "Live data" : mode === "stored" ? "Live data (collected on a schedule)" : mode === "fixture" ? "Fixture data (made up)" : mode === "demo" ? "Offline demo (recorded)" : "…"}
+        {mode === "live" ? "Live data" : mode === "stored" ? "Live data (collected on a schedule)" : mode === "fixture" ? "Fixture data (made up)" : "…"}
       </span>
       {loaded && (
         <span className="muted small" aria-live="polite">
-          {loaded.source === "demo" ? "Recorded" : "Updated"} {formatAgo(loaded.data.generated_at, nowMs)}
+          Updated {formatAgo(loaded.data.generated_at, nowMs)}
         </span>
       )}
       {loaded?.data.data_mode === "stored" && (
