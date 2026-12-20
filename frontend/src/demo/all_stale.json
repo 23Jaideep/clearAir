@@ -1,0 +1,585 @@
+{
+ "data_mode": "fixture",
+ "scenario": "all_stale",
+ "generated_at": "2026-12-19T02:30:00+00:00",
+ "status": "ok",
+ "data_sources": [
+  "fixture"
+ ],
+ "timezone": "Asia/Kolkata",
+ "aqi_standard": "naqi",
+ "recommendation": {
+  "headline": "Practice at Sample Ground A (stale data), 13:30-15:30 today (forecast AQI ~106, Moderate). Sample Ground A (stale data) is the only ground being compared.",
+  "ground": {
+   "decision": "only_option",
+   "decision_meaning": "Only one ground has usable measurements.",
+   "ground_id": "ground-a",
+   "ranking": [
+    "ground-a"
+   ],
+   "headline": "Sample Ground A (stale data) is the only ground being compared.",
+   "reasons": [
+    "Sample Ground A (stale data): AQI ~322 (Very Poor), plausible range 198-408, Medium confidence; main station Fixture Station 1 is 2.0 km away, reading 8 h old (+1 other station)."
+   ],
+   "assessments": [
+    {
+     "ground_id": "ground-a",
+     "ground_name": "Sample Ground A (stale data)",
+     "has_data": true,
+     "aqi": 322,
+     "category": "Very Poor",
+     "dominant": "pm25",
+     "aqi_low": 198,
+     "aqi_high": 408,
+     "category_high": "Severe",
+     "confidence": 0.405,
+     "confidence_label": "Medium",
+     "uncertainty": 0.656,
+     "evidence": "main station Fixture Station 1 is 2.0 km away, reading 8 h old (+1 other station)"
+    }
+   ]
+  },
+  "time": {
+   "ground_id": "ground-a",
+   "label": "13:30-15:30 today",
+   "verified_by_measurements": true,
+   "advice": "Air is expected to be moderate: keep intense drills short and watch players with asthma.",
+   "start": "2026-12-19T13:30:00+05:30",
+   "end": "2026-12-19T15:30:00+05:30",
+   "aqi": 106,
+   "category": "Moderate",
+   "dominant": "pm10",
+   "verdict": "Caution",
+   "confidence": 0.703,
+   "confidence_label": "High",
+   "lead_h": 5.5,
+   "calibration": 0.704
+  }
+ },
+ "grounds": [
+  {
+   "id": "ground-a",
+   "name": "Sample Ground A (stale data)",
+   "lat": 28.5,
+   "lon": 77.1,
+   "ground_type": "sample",
+   "note": "Fixture: made-up location with only old readings nearby.",
+   "measured": {
+    "kind": "measured",
+    "status": {
+     "source": "fixture",
+     "ok": true,
+     "error_code": null,
+     "message": "",
+     "warnings": []
+    },
+    "pm25": 147.8,
+    "pm10": 263.0,
+    "confidence": 0.405,
+    "confidence_label": "Medium",
+    "evidence": 0.449,
+    "agreement": 0.903,
+    "stations_used": 2
+   },
+   "stations": [
+    {
+     "station_id": "fx-1",
+     "station_name": "Fixture Station 1",
+     "distance_km": 2.0,
+     "reported_at": "2026-12-18T18:30:00+00:00",
+     "age_h": 8.0,
+     "pm25": 140,
+     "pm10": 250,
+     "freshness": 0.367,
+     "freshness_label": "stale",
+     "proximity": 1.0,
+     "proximity_label": "nearby",
+     "completeness": 1.0,
+     "weight": 0.367,
+     "used": true,
+     "excluded_reason": null,
+     "provider": "Fixture",
+     "is_monitor": true,
+     "lat": 28.5,
+     "lon": 77.120467
+    },
+    {
+     "station_id": "fx-2",
+     "station_name": "Fixture Station 2",
+     "distance_km": 5.0,
+     "reported_at": "2026-12-18T15:30:00+00:00",
+     "age_h": 11.0,
+     "pm25": 170,
+     "pm10": 300,
+     "freshness": 0.167,
+     "freshness_label": "stale",
+     "proximity": 0.775,
+     "proximity_label": "nearby",
+     "completeness": 1.0,
+     "weight": 0.129,
+     "used": true,
+     "excluded_reason": null,
+     "provider": "Fixture",
+     "is_monitor": true,
+     "lat": 28.544966,
+     "lon": 77.1
+    },
+    {
+     "station_id": "fx-3",
+     "station_name": "Fixture Station 3",
+     "distance_km": 3.0,
+     "reported_at": "2026-12-18T06:30:00+00:00",
+     "age_h": 20.0,
+     "pm25": 130,
+     "pm10": 240,
+     "freshness": 0.0,
+     "freshness_label": "expired",
+     "proximity": 0.925,
+     "proximity_label": "nearby",
+     "completeness": 1.0,
+     "weight": 0.0,
+     "used": false,
+     "excluded_reason": "reading expired (20.0 h old)",
+     "provider": "Fixture",
+     "is_monitor": true,
+     "lat": 28.5,
+     "lon": 77.0693
+    }
+   ],
+   "silent_stations": [
+    {
+     "station_id": "fx-4",
+     "station_name": "Fixture Station 4 (silent)",
+     "provider": "Fixture",
+     "distance_km": 1.5,
+     "last_reported_at": "2026-12-16T02:30:00+00:00",
+     "age_h": 72.0
+    }
+   ],
+   "silent_stations_hidden": 0,
+   "rejections": [],
+   "forecast": {
+    "status": {
+     "source": "fixture",
+     "ok": true,
+     "error_code": null,
+     "message": "",
+     "warnings": []
+    },
+    "kind": "modelled",
+    "note": "Fixture forecast: made-up winter-smog day shape, identical for every ground.",
+    "model": "Fixture diurnal profile",
+    "hours": 49,
+    "fetched_at": "2026-12-19T02:30:00+00:00",
+    "hourly": [
+     {
+      "time": "2026-12-19T07:30:00+05:30",
+      "pm25": 147.8,
+      "pm10": 266.0,
+      "aqi": 322,
+      "category": "Very Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T08:30:00+05:30",
+      "pm25": 133.7,
+      "pm10": 240.7,
+      "aqi": 311,
+      "category": "Very Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T09:30:00+05:30",
+      "pm25": 112.6,
+      "pm10": 202.7,
+      "aqi": 276,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T10:30:00+05:30",
+      "pm25": 91.5,
+      "pm10": 164.7,
+      "aqi": 206,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T11:30:00+05:30",
+      "pm25": 77.4,
+      "pm10": 139.4,
+      "aqi": 158,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T12:30:00+05:30",
+      "pm25": 66.9,
+      "pm10": 120.4,
+      "aqi": 124,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T13:30:00+05:30",
+      "pm25": 59.8,
+      "pm10": 107.7,
+      "aqi": 106,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T14:30:00+05:30",
+      "pm25": 56.3,
+      "pm10": 101.3,
+      "aqi": 102,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T15:30:00+05:30",
+      "pm25": 59.8,
+      "pm10": 107.7,
+      "aqi": 106,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T16:30:00+05:30",
+      "pm25": 70.4,
+      "pm10": 126.7,
+      "aqi": 135,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T17:30:00+05:30",
+      "pm25": 91.5,
+      "pm10": 164.7,
+      "aqi": 206,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T18:30:00+05:30",
+      "pm25": 119.6,
+      "pm10": 215.4,
+      "aqi": 299,
+      "category": "Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T19:30:00+05:30",
+      "pm25": 137.2,
+      "pm10": 247.0,
+      "aqi": 314,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T20:30:00+05:30",
+      "pm25": 144.3,
+      "pm10": 259.7,
+      "aqi": 320,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T21:30:00+05:30",
+      "pm25": 147.8,
+      "pm10": 266.0,
+      "aqi": 322,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T22:30:00+05:30",
+      "pm25": 151.3,
+      "pm10": 272.4,
+      "aqi": 325,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-19T23:30:00+05:30",
+      "pm25": 153.4,
+      "pm10": 276.2,
+      "aqi": 326,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T00:30:00+05:30",
+      "pm25": 154.8,
+      "pm10": 278.7,
+      "aqi": 328,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T01:30:00+05:30",
+      "pm25": 158.4,
+      "pm10": 285.0,
+      "aqi": 330,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T02:30:00+05:30",
+      "pm25": 161.9,
+      "pm10": 291.4,
+      "aqi": 333,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T03:30:00+05:30",
+      "pm25": 161.9,
+      "pm10": 291.4,
+      "aqi": 333,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T04:30:00+05:30",
+      "pm25": 160.5,
+      "pm10": 288.8,
+      "aqi": 332,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T05:30:00+05:30",
+      "pm25": 158.4,
+      "pm10": 285.0,
+      "aqi": 330,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T06:30:00+05:30",
+      "pm25": 154.8,
+      "pm10": 278.7,
+      "aqi": 328,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T07:30:00+05:30",
+      "pm25": 147.8,
+      "pm10": 266.0,
+      "aqi": 322,
+      "category": "Very Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T08:30:00+05:30",
+      "pm25": 133.7,
+      "pm10": 240.7,
+      "aqi": 311,
+      "category": "Very Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T09:30:00+05:30",
+      "pm25": 112.6,
+      "pm10": 202.7,
+      "aqi": 276,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T10:30:00+05:30",
+      "pm25": 91.5,
+      "pm10": 164.7,
+      "aqi": 206,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T11:30:00+05:30",
+      "pm25": 77.4,
+      "pm10": 139.4,
+      "aqi": 158,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T12:30:00+05:30",
+      "pm25": 66.9,
+      "pm10": 120.4,
+      "aqi": 124,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T13:30:00+05:30",
+      "pm25": 59.8,
+      "pm10": 107.7,
+      "aqi": 106,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T14:30:00+05:30",
+      "pm25": 56.3,
+      "pm10": 101.3,
+      "aqi": 102,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T15:30:00+05:30",
+      "pm25": 59.8,
+      "pm10": 107.7,
+      "aqi": 106,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T16:30:00+05:30",
+      "pm25": 70.4,
+      "pm10": 126.7,
+      "aqi": 135,
+      "category": "Moderate",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T17:30:00+05:30",
+      "pm25": 91.5,
+      "pm10": 164.7,
+      "aqi": 206,
+      "category": "Poor",
+      "in_practice_hours": true,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T18:30:00+05:30",
+      "pm25": 119.6,
+      "pm10": 215.4,
+      "aqi": 299,
+      "category": "Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     },
+     {
+      "time": "2026-12-20T19:30:00+05:30",
+      "pm25": 137.2,
+      "pm10": 247.0,
+      "aqi": 314,
+      "category": "Very Poor",
+      "in_practice_hours": false,
+      "calibration": 0.704
+     }
+    ]
+   },
+   "windows": [
+    {
+     "start": "2026-12-19T13:30:00+05:30",
+     "end": "2026-12-19T15:30:00+05:30",
+     "aqi": 106,
+     "category": "Moderate",
+     "dominant": "pm10",
+     "verdict": "Caution",
+     "confidence": 0.703,
+     "confidence_label": "High",
+     "lead_h": 5.5,
+     "calibration": 0.704,
+     "label": "13:30-15:30 today"
+    },
+    {
+     "start": "2026-12-19T14:30:00+05:30",
+     "end": "2026-12-19T16:30:00+05:30",
+     "aqi": 106,
+     "category": "Moderate",
+     "dominant": "pm10",
+     "verdict": "Caution",
+     "confidence": 0.698,
+     "confidence_label": "Medium",
+     "lead_h": 6.5,
+     "calibration": 0.704,
+     "label": "14:30-16:30 today"
+    },
+    {
+     "start": "2026-12-20T13:30:00+05:30",
+     "end": "2026-12-20T15:30:00+05:30",
+     "aqi": 106,
+     "category": "Moderate",
+     "dominant": "pm10",
+     "verdict": "Caution",
+     "confidence": 0.506,
+     "confidence_label": "Medium",
+     "lead_h": 29.5,
+     "calibration": 0.704,
+     "label": "13:30-15:30 tomorrow"
+    },
+    {
+     "start": "2026-12-20T14:30:00+05:30",
+     "end": "2026-12-20T16:30:00+05:30",
+     "aqi": 106,
+     "category": "Moderate",
+     "dominant": "pm10",
+     "verdict": "Caution",
+     "confidence": 0.498,
+     "confidence_label": "Medium",
+     "lead_h": 30.5,
+     "calibration": 0.704,
+     "label": "14:30-16:30 tomorrow"
+    },
+    {
+     "start": "2026-12-19T12:30:00+05:30",
+     "end": "2026-12-19T14:30:00+05:30",
+     "aqi": 124,
+     "category": "Moderate",
+     "dominant": "pm25",
+     "verdict": "Caution",
+     "confidence": 0.703,
+     "confidence_label": "High",
+     "lead_h": 4.5,
+     "calibration": 0.704,
+     "label": "12:30-14:30 today"
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "FIXTURE DATA: grounds, stations and values in this response are made up for testing and demos.",
+  "Indicative India NAQI from latest hourly PM values (official NAQI uses 24-h averages).",
+  "Plausible ranges assume an error of about ±15% for a perfect on-site station, growing to 'half to double' as confidence falls to zero. This is a stated assumption, not a measured error model.",
+  "Fixture forecast: made-up winter-smog day shape, identical for every ground."
+ ]
+}

@@ -1,0 +1,14 @@
+[project]
+name = "clearair"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Windows has no system timezone database; zoneinfo needs tzdata there. Linux (Lambda) does not.
+dependencies = ["tzdata; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "boto3>=1.35", "pyyaml>=6"]
+aws = ["boto3>=1.35"]  # only for the DynamoDB store; provided by the Lambda runtime
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

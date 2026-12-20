@@ -1,0 +1,100 @@
+{
+ "data_mode": "fixture",
+ "scenario": "provider_down",
+ "generated_at": "2026-12-19T02:30:00+00:00",
+ "status": "unavailable",
+ "data_sources": [
+  "fixture"
+ ],
+ "timezone": "Asia/Kolkata",
+ "aqi_standard": "naqi",
+ "recommendation": {
+  "headline": "Air-quality data is unavailable right now. Try again shortly.",
+  "ground": {
+   "decision": "insufficient_data",
+   "decision_meaning": "No ground has usable measurements.",
+   "ground_id": null,
+   "ranking": [
+    "ground-a"
+   ],
+   "headline": "Not enough measured data to compare grounds right now.",
+   "reasons": [
+    "Sample Ground A: no estimate (measurements unavailable: unavailable).",
+    "No AQI is shown rather than a guess."
+   ],
+   "assessments": [
+    {
+     "ground_id": "ground-a",
+     "ground_name": "Sample Ground A",
+     "has_data": false,
+     "aqi": null,
+     "category": null,
+     "dominant": null,
+     "aqi_low": null,
+     "aqi_high": null,
+     "category_high": null,
+     "confidence": 0.0,
+     "confidence_label": "None",
+     "uncertainty": null,
+     "evidence": "measurements unavailable: unavailable"
+    }
+   ]
+  },
+  "time": null
+ },
+ "grounds": [
+  {
+   "id": "ground-a",
+   "name": "Sample Ground A",
+   "lat": 28.5,
+   "lon": 77.1,
+   "ground_type": "sample",
+   "note": "Fixture: made-up location.",
+   "measured": {
+    "kind": "measured",
+    "status": {
+     "source": "fixture",
+     "ok": false,
+     "error_code": "unavailable",
+     "message": "Fixture: simulated outage.",
+     "warnings": []
+    },
+    "pm25": null,
+    "pm10": null,
+    "confidence": 0.0,
+    "confidence_label": "None",
+    "evidence": 0.0,
+    "agreement": 0.0,
+    "stations_used": 0
+   },
+   "stations": [],
+   "silent_stations": [],
+   "silent_stations_hidden": 0,
+   "rejections": [],
+   "forecast": {
+    "status": {
+     "source": "fixture",
+     "ok": false,
+     "error_code": "unavailable",
+     "message": "Fixture: simulated outage.",
+     "warnings": []
+    },
+    "kind": "modelled",
+    "note": "Fixture forecast: made-up winter-smog day shape, identical for every ground.",
+    "model": null,
+    "hours": 0
+   },
+   "windows": []
+  }
+ ],
+ "notes": [
+  "FIXTURE DATA: grounds, stations and values in this response are made up for testing and demos.",
+  "Indicative India NAQI from latest hourly PM values (official NAQI uses 24-h averages).",
+  "Plausible ranges assume an error of about ±15% for a perfect on-site station, growing to 'half to double' as confidence falls to zero. This is a stated assumption, not a measured error model.",
+  "Fixture forecast: made-up winter-smog day shape, identical for every ground."
+ ],
+ "error": {
+  "code": "providers_unavailable",
+  "message": "Air-quality providers are unavailable; try again shortly."
+ }
+}

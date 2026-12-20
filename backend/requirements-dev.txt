@@ -1,0 +1,8 @@
+# Development and test dependencies.
+pytest>=8
+# DynamoDB store tests (botocore Stubber). Lambda's Python runtime already ships boto3.
+boto3>=1.35
+# Reading infra/template.yaml in tests.
+pyyaml>=6
+# zoneinfo needs this on Windows (no system timezone database); not needed on Linux/Lambda.
+tzdata; sys_platform == "win32"

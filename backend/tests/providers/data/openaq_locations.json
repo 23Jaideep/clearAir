@@ -1,0 +1,81 @@
+{
+  "meta": {"name": "openaq-api", "website": "/", "page": 1, "limit": 100, "found": 4},
+  "results": [
+    {
+      "id": 101,
+      "name": "Invented Monitor North",
+      "locality": null,
+      "timezone": "Asia/Kolkata",
+      "country": {"id": 9, "code": "IN", "name": "India"},
+      "owner": {"id": 4, "name": "Invented Owner"},
+      "provider": {"id": 168, "name": "CPCB"},
+      "isMobile": false,
+      "isMonitor": true,
+      "instruments": [{"id": 2, "name": "Government Monitor"}],
+      "sensors": [
+        {"id": 1011, "name": "pm25 µg/m³", "parameter": {"id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5"}},
+        {"id": 1012, "name": "pm10 µg/m³", "parameter": {"id": 1, "name": "pm10", "units": "µg/m³", "displayName": "PM10"}},
+        {"id": 1013, "name": "o3 µg/m³", "parameter": {"id": 3, "name": "o3", "units": "µg/m³", "displayName": "O₃ mass"}}
+      ],
+      "coordinates": {"latitude": 28.62, "longitude": 77.21},
+      "licenses": null,
+      "bounds": [77.21, 28.62, 77.21, 28.62],
+      "distance": 700.5,
+      "datetimeFirst": {"utc": "2018-01-01T00:00:00Z", "local": "2018-01-01T05:30:00+05:30"},
+      "datetimeLast": {"utc": "2026-12-19T07:00:00Z", "local": "2026-12-19T12:30:00+05:30"}
+    },
+    {
+      "id": 102,
+      "name": "Invented Ozone-only Site",
+      "timezone": "Asia/Kolkata",
+      "provider": {"id": 168, "name": "CPCB"},
+      "isMobile": false,
+      "isMonitor": true,
+      "sensors": [
+        {"id": 1021, "name": "o3 µg/m³", "parameter": {"id": 3, "name": "o3", "units": "µg/m³", "displayName": "O₃ mass"}}
+      ],
+      "coordinates": {"latitude": 28.63, "longitude": 77.22},
+      "datetimeFirst": {"utc": "2020-01-01T00:00:00Z", "local": "2020-01-01T05:30:00+05:30"},
+      "datetimeLast": {"utc": "2026-12-19T07:00:00Z", "local": "2026-12-19T12:30:00+05:30"}
+    },
+    {
+      "id": 103,
+      "name": "Invented Silent Station",
+      "timezone": "Asia/Kolkata",
+      "provider": {"id": 168, "name": "CPCB"},
+      "isMobile": false,
+      "isMonitor": true,
+      "sensors": [
+        {"id": 1031, "name": "pm25 µg/m³", "parameter": {"id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5"}}
+      ],
+      "coordinates": {"latitude": 28.60, "longitude": 77.20},
+      "datetimeFirst": {"utc": "2019-01-01T00:00:00Z", "local": "2019-01-01T05:30:00+05:30"},
+      "datetimeLast": {"utc": "2026-12-14T03:00:00Z", "local": "2026-12-14T08:30:00+05:30"}
+    },
+    {
+      "id": 104,
+      "name": "Invented Low-cost Sensor",
+      "timezone": "Asia/Kolkata",
+      "provider": {"id": 70, "name": "Invented Sensor Network"},
+      "isMobile": false,
+      "isMonitor": false,
+      "sensors": [
+        {"id": 1041, "name": "pm25 µg/m³", "parameter": {"id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5"}}
+      ],
+      "coordinates": {"latitude": 28.70, "longitude": 77.10},
+      "datetimeFirst": {"utc": "2023-01-01T00:00:00Z", "local": "2023-01-01T05:30:00+05:30"},
+      "datetimeLast": {"utc": "2026-12-19T06:00:00Z", "local": "2026-12-19T11:30:00+05:30"}
+    },
+    {
+      "id": 105,
+      "name": "Invented Station Without Coordinates",
+      "provider": {"id": 168, "name": "CPCB"},
+      "isMonitor": true,
+      "sensors": [
+        {"id": 1051, "name": "pm25 µg/m³", "parameter": {"id": 2, "name": "pm25", "units": "µg/m³", "displayName": "PM2.5"}}
+      ],
+      "coordinates": {"latitude": null, "longitude": null},
+      "datetimeLast": {"utc": "2026-12-19T07:00:00Z", "local": "2026-12-19T12:30:00+05:30"}
+    }
+  ]
+}

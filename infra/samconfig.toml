@@ -1,0 +1,18 @@
+# Defaults for `sam build` / `sam deploy` run from the infra/ folder. Nothing here is secret.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "clearair"
+
+[default.build.parameters]
+cached = true
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = true            # always show the change set and ask before applying it
+fail_on_empty_changeset = false

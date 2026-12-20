@@ -1,0 +1,214 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Clear Air Window - pick a cricket practice ground and time during winter smog.
+  EventBridge schedule -> ingest Lambda -> DynamoDB <- API Lambda (function URL) <- Amplify-hosted frontend.
+
+# Before the first deploy, create two SSM parameters (see docs/deploy.md):
+#   /clearair/grounds          String        the contents of config/grounds.json
+#   /clearair/openaq-api-key   SecureString  your OpenAQ key (never put it in this template)
+
+Parameters:
+  GroundsParameterName:
+    Type: String
+    Default: /clearair/grounds
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: SSM String parameter holding grounds.json.
+  ApiKeyParameterName:
+    Type: String
+    Default: /clearair/openaq-api-key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: SSM SecureString parameter holding the OpenAQ API key.
+  ScheduleExpression:
+    Type: String
+    Default: rate(15 minutes)
+    Description: How often the ingest job collects provider data.
+  ExtraAllowedOrigin:
+    Type: String
+    Default: ""
+    Description: Optional extra CORS origin (e.g. http://localhost:5173 while testing). The Amplify site is always allowed.
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+
+Conditions:
+  HasExtraOrigin: !Not [!Equals [!Ref ExtraAllowedOrigin, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [arm64]
+    CodeUri: ../backend/src
+    MemorySize: 256
+    Environment:
+      Variables:
+        CLEARAIR_TABLE: !Ref Table
+        CLEARAIR_CONFIG_PARAM: !Ref GroundsParameterName
+
+Resources:
+  # ---------- storage ----------
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete         # holds collected provider data only; re-collected on the next run
+    UpdateReplacePolicy: Delete
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # ---------- scheduled ingest ----------
+  IngestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /clearair/${AWS::StackName}/ingest
+      RetentionInDays: !Ref LogRetentionDays
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Collects OpenAQ measurements and Open-Meteo forecasts for every ground into DynamoDB.
+      Handler: clearair.ingest.handler.lambda_handler
+      Timeout: 120
+      LoggingConfig:
+        LogGroup: !Ref IngestLogGroup
+      Environment:
+        Variables:
+          OPENAQ_API_KEY_PARAM: !Ref ApiKeyParameterName
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1          # a storage failure gets one retry; the next scheduled run covers the rest
+        MaximumEventAgeInSeconds: 900
+      Events:
+        Every15Minutes:
+          Type: Schedule                 # EventBridge rule
+          Properties:
+            Schedule: !Ref ScheduleExpression
+            Description: Clear Air Window data collection
+            Enabled: true
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: WriteCollectedData
+              Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:BatchWriteItem]
+              Resource: !GetAtt Table.Arn
+            - Sid: ReadSettings
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroundsParameterName}
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ApiKeyParameterName}
+
+  IngestErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The ingest job failed twice within an hour (storage or settings errors; provider outages alone are recorded, not raised).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - { Name: FunctionName, Value: !Ref IngestFunction }
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 2
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # ---------- API ----------
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /clearair/${AWS::StackName}/api
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Clear Air Window API (/health, /grounds, /recommendation, /history) over stored data.
+      Handler: clearair.api.handler.lambda_handler
+      Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          CLEARAIR_DATA_MODE: stored
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: ReadCollectedData
+              Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query]
+              Resource: !GetAtt Table.Arn
+            - Sid: ReadGrounds
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroundsParameterName}
+
+  ApiFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt ApiFunction.Arn
+      AuthType: NONE                     # public, read-only data; CORS limits which sites may call it from a browser
+      Cors:
+        AllowOrigins:
+          - !Sub https://${AmplifyBranch.BranchName}.${AmplifyApp.DefaultDomain}
+          - !If [HasExtraOrigin, !Ref ExtraAllowedOrigin, !Ref AWS::NoValue]
+        AllowMethods: [GET, HEAD]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+
+  # Public function URLs need both permissions (Lambda change, October 2025).
+  ApiUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  ApiUrlInvokeFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true        # only through the URL, not direct Invoke calls
+
+  # ---------- frontend hosting ----------
+  AmplifyApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub ${AWS::StackName}-web
+      Description: Clear Air Window frontend (manual deployments of frontend/dist)
+      Platform: WEB
+
+  AmplifyBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt AmplifyApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+      EnableAutoBuild: false
+
+Outputs:
+  ApiUrl:
+    Description: Function URL of the API (set as VITE_API_URL when building the frontend).
+    Value: !GetAtt ApiFunctionUrl.FunctionUrl
+  WebsiteUrl:
+    Description: Where the frontend is served after a deployment to the Amplify branch.
+    Value: !Sub https://${AmplifyBranch.BranchName}.${AmplifyApp.DefaultDomain}
+  AmplifyAppId:
+    Value: !GetAtt AmplifyApp.AppId
+  TableName:
+    Value: !Ref Table
+  IngestFunctionName:
+    Value: !Ref IngestFunction
+  ApiFunctionName:
+    Value: !Ref ApiFunction

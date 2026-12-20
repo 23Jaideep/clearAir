@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Local config and secrets (commit only the *.example.* templates)
+config/grounds.json
+.env
+.env.*
+!.env.example
+
+# Raw live-probe output (review before turning any of it into test data)
+backend/probe_out/
+
+# Local ingest store for development (Phase 6)
+backend/.data/
+
+# Frontend (Phase 5)
+node_modules/
+frontend/dist/
+
+# AWS SAM (Phase 7)
+.aws-sam/
+samconfig.local.toml
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

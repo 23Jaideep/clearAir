@@ -1,0 +1,161 @@
+# Clear Air Window
+
+Helps a campus cricket captain pick a practice time and ground during winter smog.
+It compares nearby air-quality station readings, shows when each station last
+reported, and is explicit about how much to trust each comparison when one ground
+has a station next door and another only has a distant, hours-old reading.
+
+## Status
+
+MVP in progress, built in phases. Done so far:
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Project foundation | done |
+| 1 | Data contracts, input validation, config loading | done |
+| 2 | Data providers (fixtures, OpenAQ, Open-Meteo) | done |
+| 3 | Cross-ground comparison and service layer | done |
+| 4 | API and local dev server | done |
+| 5 | Frontend | done |
+| 6 | Persistence and ingest job | done |
+| 7 | AWS infrastructure (SAM) | done |
+| 8 | Deployment | done: https://main.d35k9lp5t8p0gl.amplifyapp.com |
+
+## Layout
+
+```
+backend/
+  src/clearair/
+    aqi.py         AQI sub-indices (India NAQI, US EPA)
+    confidence.py  freshness x proximity x completeness weighting, ground confidence
+    recommend.py   practice-window ranking for one ground
+    geo.py         great-circle distance
+    models.py      normalized input types (measured vs modelled data kept separate)
+    validate.py    turns raw provider data into trusted readings, or rejects with a reason
+    config.py      loads and checks grounds config
+    siting.py      suggests *sample* ground locations from real station positions
+    compare.py     compares grounds with uneven evidence (plausible AQI ranges) and explains why
+    service.py     build_recommendation(): providers -> validation -> confidence -> windows -> compare
+    api/handler.py Lambda function URL handler: /health, /grounds, /recommendation, /history
+    snapshot.py    provider results <-> JSON, for storage
+    store/         LocalStore (JSON file, dev/tests) and DynamoStore (single table); see docs/storage.md
+    ingest/        scheduled job: fetch every ground, store snapshots + station history
+    runtime.py     settings source: local files/env, or SSM Parameter Store on AWS
+    providers/
+      base.py      provider interfaces; failures are returned as a status, never raised
+      http.py      stdlib JSON-over-HTTP with timeouts and limited retries
+      fixtures.py  made-up, labelled scenarios: hard_part, no_data, disagreeing_stations, all_stale, provider_down
+      openaq.py    measured station data (OpenAQ v3, needs OPENAQ_API_KEY)
+      openmeteo.py modelled CAMS forecast (Open-Meteo, no key)
+      stored.py    serves what the ingest job saved, re-scored against the request's clock
+  scripts/
+    probe_providers.py   opt-in live check: near / forecast / suggest
+    recommend.py         full recommendation: --scenario <name> (offline) or --live (real grounds)
+    dev_server.py        local HTTP server running the real handler (port 8000)
+    export_demo.py       records each fixture scenario's API response into frontend/src/demo/
+    ingest_once.py       run the ingest job locally (or --every 15 to keep collecting)
+  tests/           (tests/providers/data holds saved API responses; tests never use the network)
+frontend/          React + TypeScript (Vite) dashboard
+  src/App.tsx      loads from the API (or the offline demo), refreshes every 5 min, keeps ages ticking
+  src/components/  recommendation, comparison range plot, hourly forecast, ground cards with station meters
+  src/demo/        recorded responses for the offline demo (?demo=1)
+infra/
+  template.yaml    SAM: EventBridge schedule, 2 Lambdas, function URL, DynamoDB, Amplify, IAM, logs
+  samconfig.toml   sam build/deploy defaults (stack "clearair", us-east-1, asks before applying)
+docs/
+  api.md           API reference (endpoints, response fields, errors)
+  storage.md       ingest flow, failure rules, DynamoDB table design
+  deploy.md        Phase 8 runbook: permissions, steps, cost, teardown
+config/
+  grounds.example.json   template; copy to grounds.json (git-ignored)
+```
+
+## Running the tests
+
+Requires Python 3.12+.
+
+```
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+## Live data check (optional, uses the network)
+
+```
+cd backend
+python scripts/probe_providers.py forecast --lat 28.6139 --lon 77.2090   # no key needed
+set OPENAQ_API_KEY=...        # PowerShell: $env:OPENAQ_API_KEY = "..."
+python scripts/probe_providers.py near    --lat 28.6139 --lon 77.2090
+python scripts/probe_providers.py suggest --lat 28.6139 --lon 77.2090   # sample ground suggestions
+```
+
+Data credits: forecasts from Open-Meteo.com (CC BY 4.0), based on Copernicus CAMS.
+Station data from OpenAQ (each station's original provider, e.g. CPCB, is shown per station).
+Ground locations from OpenStreetMap, © OpenStreetMap contributors (ODbL).
+
+## Grounds
+
+`config/grounds.json` (git-ignored; template in `config/grounds.example.json`) holds two real
+campus cricket grounds in south-east Delhi, ~4.5 km apart:
+
+| id | Ground | OSM way | Nearest station when chosen |
+|---|---|---|---|
+| `iiitd` | IIIT Delhi Cricket Ground | 1062914862 | CRRI Mathura Road (IMD), 0.3 km |
+| `hamdard` | Jamia Hamdard Cricket Field | 1409663980 | Dr. Karni Singh Shooting Range (DPCC), 2.3 km |
+
+Chosen because they are the only campus grounds tagged `sport=cricket` in OpenStreetMap's Delhi
+data, are close enough to be real alternatives for one captain, and differ in how close their
+nearest station is. The extreme "only a distant, hours-old reading" case is shown with the
+`hard_part` fixture scenario.
+
+## Local API
+
+```
+cd backend
+python scripts/dev_server.py          # fixture data: http://localhost:8000/recommendation?scenario=hard_part
+python scripts/dev_server.py --live   # real grounds (set OPENAQ_API_KEY first)
+
+python scripts/ingest_once.py         # collect real data into backend/.data/store.json (OPENAQ_API_KEY)
+python scripts/dev_server.py --stored # serve the collected data, as the deployed API will
+```
+
+See [docs/api.md](docs/api.md).
+
+## Frontend
+
+Requires Node 20+.
+
+```
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (talks to the local API on :8000; set VITE_API_URL to change)
+npm test           # component and formatting tests
+npm run build      # type-check and production build into frontend/dist
+```
+
+URL options: `?scenario=<name>` picks a fixture scenario (fixture mode only); `?demo=1` runs with no
+backend at all, from responses recorded by `python backend/scripts/export_demo.py` (re-run it after
+changing the backend's output). Every chart has a "Show as table" view; light and dark themes follow
+the system and can be toggled.
+
+## How grounds are compared
+
+Each ground's measured estimate gets a plausible AQI range that widens as confidence falls
+(about ±15% for a perfect on-site station, up to "half to double" at zero confidence; a stated
+assumption). A ground with weaker evidence only wins if even its pessimistic AQI beats the
+better-evidenced ground's best estimate. Outcomes: `clear`, `safer_choice`, `close_call`,
+`only_option`, `insufficient_data`. The time comes from the best forecast window at the chosen
+ground, calibrated by its measurements.
+
+```
+python scripts/recommend.py --scenario hard_part   # offline demo of the hard part
+python scripts/recommend.py --live                 # real grounds; needs OPENAQ_API_KEY for measurements
+```
+
+## Data honesty rules
+
+- Grounds have no sensors. The only measured evidence is from stations some distance away.
+- Forecasts are *modelled*, never presented as measurements.
+- Grounds are labelled `"ground_type": "sample"` or `"real"`; sample grounds are illustrative.
+- "No usable data" is a normal outcome with its own message, never a made-up AQI.

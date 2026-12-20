@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to grounds.json and fill in grounds. lat/lon in decimal degrees (right-click a spot in Google Maps to copy them). ground_type: \"real\" for an actual ground, \"sample\" for an illustrative location used in demos (explain how it was chosen in note).",
+  "timezone": "Asia/Kolkata",
+  "aqi_standard": "naqi",
+  "practice_hours": { "start": 7, "end": 18, "window_hours": 2 },
+  "station_search_radius_km": 25,
+  "grounds": [
+    { "id": "ground-1", "name": "REPLACE ME", "lat": null, "lon": null, "ground_type": "sample", "note": null },
+    { "id": "ground-2", "name": "REPLACE ME", "lat": null, "lon": null, "ground_type": "sample", "note": null }
+  ]
+}

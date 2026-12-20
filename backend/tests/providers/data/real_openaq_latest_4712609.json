@@ -1,0 +1,76 @@
+{
+ "meta": {
+  "name": "openaq-api",
+  "website": "/",
+  "page": 1,
+  "limit": 100,
+  "found": 5
+ },
+ "results": [
+  {
+   "datetime": {
+    "utc": "2026-12-19T15:00:00Z",
+    "local": "2026-12-19T20:30:00+05:30"
+   },
+   "value": 119.7,
+   "coordinates": {
+    "latitude": 28.623056,
+    "longitude": 77.234167
+   },
+   "sensorsId": 15289074,
+   "locationsId": 4712609
+  },
+  {
+   "datetime": {
+    "utc": "2026-12-19T15:00:00Z",
+    "local": "2026-12-19T20:30:00+05:30"
+   },
+   "value": 202.4,
+   "coordinates": {
+    "latitude": 28.623056,
+    "longitude": 77.234167
+   },
+   "sensorsId": 15289075,
+   "locationsId": 4712609
+  },
+  {
+   "datetime": {
+    "utc": "2026-12-19T15:00:00Z",
+    "local": "2026-12-19T20:30:00+05:30"
+   },
+   "value": 51.0,
+   "coordinates": {
+    "latitude": 28.623056,
+    "longitude": 77.234167
+   },
+   "sensorsId": 15289076,
+   "locationsId": 4712609
+  },
+  {
+   "datetime": {
+    "utc": "2026-12-19T15:00:00Z",
+    "local": "2026-12-19T20:30:00+05:30"
+   },
+   "value": 18.5,
+   "coordinates": {
+    "latitude": 28.623056,
+    "longitude": 77.234167
+   },
+   "sensorsId": 15289077,
+   "locationsId": 4712609
+  },
+  {
+   "datetime": {
+    "utc": "2026-12-19T15:00:00Z",
+    "local": "2026-12-19T20:30:00+05:30"
+   },
+   "value": 8674.0,
+   "coordinates": {
+    "latitude": 28.623056,
+    "longitude": 77.234167
+   },
+   "sensorsId": 15289078,
+   "locationsId": 4712609
+  }
+ ]
+}
