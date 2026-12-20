@@ -75,5 +75,6 @@ so its cost grows with traffic; each request is a handful of DynamoDB reads.
 
 - Change grounds: update the `/clearair/grounds` parameter. It takes effect within 5 minutes, with no redeploy.
 - Code or template changes: `sam build; sam deploy` again.
-- Remove everything: `sam delete` (stack, table, functions, Amplify app), then delete the two SSM
+- Remove everything: `sam delete` (stack, table, functions, Amplify app), then delete the three SSM
   parameters.
+- Ground finder release notes, checks and rollback: [handover-ground-finder.md](handover-ground-finder.md).
