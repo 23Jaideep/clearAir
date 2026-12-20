@@ -3,9 +3,11 @@ import type { Assessment, Ground } from "../types";
 import { CategoryBadge, Chip, ConfidenceBadge } from "./Badges";
 import { StationList } from "./StationList";
 
-export function GroundCard({ ground, assessment, chosen, rank, standard, nowMs }: {
+export function GroundCard({ ground, assessment, chosen, rank, standard, nowMs, historyTimeZone = null }: {
   ground: Ground; assessment: Assessment | undefined; chosen: boolean; rank: number;
   standard: "naqi" | "us_epa"; nowMs: number;
+  /** Set when station history is available (stored data from the API). */
+  historyTimeZone?: string | null;
 }) {
   const m = ground.measured;
   const best = ground.windows[0];
@@ -57,7 +59,7 @@ export function GroundCard({ ground, assessment, chosen, rank, standard, nowMs }
         <h4 className="section-label">Stations ({m.stations_used} used)</h4>
         {m.status.ok ? (
           <StationList stations={ground.stations} silent={ground.silent_stations} hiddenSilent={ground.silent_stations_hidden}
-                       rejections={ground.rejections} nowMs={nowMs} />
+                       rejections={ground.rejections} nowMs={nowMs} historyTimeZone={historyTimeZone} />
         ) : (
           // Not "no station nearby": we simply couldn't ask. Say which.
           <p className="muted">Station data unavailable: {PROVIDER_ERRORS[m.status.error_code ?? ""] ?? m.status.error_code ?? "unknown error"}.</p>

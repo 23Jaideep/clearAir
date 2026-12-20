@@ -158,6 +158,33 @@ export interface RecommendationResponse {
   error?: { code: string; message: string };
 }
 
+// GET /history (stored mode only): one station's stored reports and reporting gaps. Mirrors docs/api.md.
+
+export interface HistoryReading {
+  reported_at: string;
+  pm25: number | null;
+  pm10: number | null;
+}
+
+export interface HistoryGap {
+  from: string;
+  /** null: the station is silent now. */
+  to: string | null;
+  hours: number;
+}
+
+export interface StationHistory {
+  station_id: string;
+  /** null when nothing is stored for this station in the window. */
+  station_name: string | null;
+  since: string;
+  until: string;
+  last_reported_at: string | null;
+  readings: HistoryReading[];
+  gaps: HistoryGap[];
+  note: string;
+}
+
 export type Source = "api" | "demo";
 
 export interface Loaded {
