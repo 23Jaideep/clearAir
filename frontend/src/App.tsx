@@ -9,6 +9,7 @@ import { Recommendation } from "./components/Recommendation";
 import { LoadError, Loading, Unavailable } from "./components/StatusScreens";
 import type { Loaded } from "./types";
 import { useNow } from "./useNow";
+import { GroundFinder } from "./finder/GroundFinder";
 
 export const REFRESH_MS = 5 * 60_000;
 
@@ -29,19 +30,61 @@ function initialTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+type View = "dashboard" | "finder";
+
+function readView(): View {
+  return new URLSearchParams(window.location.search).get("view") === "finder" ? "finder" : "dashboard";
+}
+
 export default function App() {
-  const [{ demo, scenario }, setParams] = useState(readParams);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(true);
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const abort = useRef<AbortController | null>(null);
-  const nowMs = useNow(loaded?.clockOffsetMs ?? 0);
+  const [view, setView] = useState<View>(readView);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("clearair-theme", theme);
   }, [theme]);
+
+  const chooseView = (v: View) => {
+    const q = new URLSearchParams(window.location.search);
+    if (v === "finder") q.set("view", "finder"); else q.delete("view");
+    const qs = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    setView(v);
+  };
+
+  return (
+    <div className="app">
+      <a className="skip-link" href="#main">{view === "finder" ? "Skip to ground search" : "Skip to recommendation"}</a>
+      <Header theme={theme} onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} />
+      <ViewTabs view={view} onView={chooseView} />
+      {view === "finder"
+        ? <main id="main" className="main"><GroundFinder /></main>
+        : <AirDashboard />}
+    </div>
+  );
+}
+
+function ViewTabs({ view, onView }: { view: View; onView: (v: View) => void }) {
+  return (
+    <nav className="view-tabs" aria-label="Views">
+      <button type="button" className="view-tab" aria-current={view === "dashboard" ? "page" : undefined} onClick={() => onView("dashboard")}>
+        Compare our grounds
+      </button>
+      <button type="button" className="view-tab" aria-current={view === "finder" ? "page" : undefined} onClick={() => onView("finder")}>
+        Find a ground <span className="chip chip--outline">Preview</span>
+      </button>
+    </nav>
+  );
+}
+
+function AirDashboard() {
+  const [{ demo, scenario }, setParams] = useState(readParams);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(true);
+  const abort = useRef<AbortController | null>(null);
+  const nowMs = useNow(loaded?.clockOffsetMs ?? 0);
 
   const load = useCallback(async () => {
     abort.current?.abort();
@@ -85,9 +128,7 @@ export default function App() {
   const data = loaded?.data;
 
   return (
-    <div className="app">
-      <a className="skip-link" href="#main">Skip to recommendation</a>
-      <Header theme={theme} onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} />
+    <>
       <Toolbar loaded={loaded} scenario={scenario} onScenario={chooseScenario} onRefresh={() => void load()}
                refreshing={busy && !!loaded} nowMs={nowMs} />
 
@@ -105,7 +146,7 @@ export default function App() {
       </main>
 
       {data && <Notes notes={data.notes} />}
-    </div>
+    </>
   );
 }
 
