@@ -97,13 +97,14 @@ def _ssm_resources(fn):
             if (st["Action"] if isinstance(st["Action"], list) else [st["Action"]]) == ["ssm:GetParameter"]]
 
 
-def test_api_reads_only_grounds_and_finder_key(res):
-    """The API may read exactly two parameters: grounds.json and the Geoapify key. Not the OpenAQ key."""
+def test_api_reads_only_grounds_and_the_two_keys(res):
+    """The API may read exactly three parameters: grounds.json, the Geoapify key and the OpenAQ key (/nearby)."""
     resources = _ssm_resources(functions(res)["ApiFunction"])
     subs = sorted(r["!Sub"] for r in resources)
     assert subs == sorted([
         "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeoapifyApiKeyParameterName}",
         "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroundsParameterName}",
+        "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ApiKeyParameterName}",
     ])
 
 
@@ -118,10 +119,10 @@ def test_finder_key_goes_to_api_only(tpl, res):
     assert p["Default"] == "/clearair/geoapify-api-key" and p["Type"] == "String"
 
 
-def test_ingest_gets_key_parameter_and_api_does_not(res):
+def test_both_functions_get_the_key_parameter_name_not_the_key(res):
     fns = functions(res)
-    assert "OPENAQ_API_KEY_PARAM" in fns["IngestFunction"]["Properties"]["Environment"]["Variables"]
-    assert "OPENAQ_API_KEY_PARAM" not in fns["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    for fn in ("IngestFunction", "ApiFunction"):
+        assert fns[fn]["Properties"]["Environment"]["Variables"]["OPENAQ_API_KEY_PARAM"] == {"!Ref": "ApiKeyParameterName"}
     assert fns["ApiFunction"]["Properties"]["Environment"]["Variables"]["CLEARAIR_DATA_MODE"] == "stored"
 
 

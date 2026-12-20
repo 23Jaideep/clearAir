@@ -1,4 +1,4 @@
-import type { FinderResponse, Loaded, PlacesResponse, RecommendationResponse, StationHistory } from "./types";
+import type { FinderResponse, Loaded, NearbyResponse, PlacesResponse, RecommendationResponse, StationHistory } from "./types";
 
 export const SCENARIOS = ["hard_part", "no_data", "disagreeing_stations", "all_stale", "provider_down"] as const;
 export type Scenario = (typeof SCENARIOS)[number];
@@ -143,4 +143,32 @@ export async function fetchPlaces(text: string, signal?: AbortSignal): Promise<P
   const { resp, body } = await getJson(url, signal);
   if (resp.ok && body && typeof body === "object" && "places" in body) return body as PlacesResponse;
   throw new ApiError(apiMessage(body, resp.status), "http", resp.status);
+}
+
+export const NEARBY_RADII = [5, 10, 15, 25] as const;
+export const NEARBY_DEFAULT_RADIUS = 10;
+
+function isNearby(x: unknown): x is NearbyResponse {
+  return !!x && typeof x === "object" && "outcome" in x && "search" in x && "comparison" in x;
+}
+
+/**
+ * Compare the grounds near a place (GET /nearby). Live provider calls per request, so it can take
+ * several seconds. A 503 still carries a full body with `outcome`, so it is returned as data.
+ */
+export async function fetchNearby(lat: number, lon: number, radiusKm: number, signal?: AbortSignal): Promise<NearbyResponse> {
+  const url = new URL(`${API_URL}/nearby`);
+  url.searchParams.set("lat", lat.toFixed(5));
+  url.searchParams.set("lon", lon.toFixed(5));
+  url.searchParams.set("radius_km", String(radiusKm));
+  const { resp, body } = await getJson(url, signal);
+  if (isNearby(body)) return body;
+  throw new ApiError(apiMessage(body, resp.status), "http", resp.status);
+}
+
+/** Wrap a /nearby comparison so the dashboard components can show it like /recommendation. */
+export function nearbyLoaded(r: NearbyResponse): Loaded | null {
+  if (!r.comparison) return null;
+  const now = Date.now();
+  return { data: { ...r.comparison, data_mode: "live" } as RecommendationResponse, source: "api", clockOffsetMs: 0, receivedAt: now };
 }

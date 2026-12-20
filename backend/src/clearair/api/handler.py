@@ -8,6 +8,8 @@ Routes (GET only)::
     /history         one station's stored reports and reporting gaps (stored mode only)
     /finder          nearby cricket grounds ranked for a practice window today (see finder/)
     /places          place search for the finder (Geoapify Autocomplete, India only)
+    /nearby          the full evidence-aware comparison for the cricket grounds near any point in India
+                     (Geoapify grounds + live OpenAQ stations + Open-Meteo forecast, per request)
 
 Configuration comes from environment variables, read on every request:
 
@@ -45,6 +47,8 @@ from ..config import ConfigError
 from ..finder import fixtures as finder_fixtures
 from ..finder.forecast import default_fetch as finder_forecast_fetch
 from ..finder.service import DEFAULT_RADIUS_KM, MAX_RADIUS_KM, FinderInputError, find_grounds
+from .. import nearby
+from ..providers.http import get_json
 from ..providers.fixtures import FixtureProvider, list_scenarios
 from ..providers.geoapify import (
     MAX_QUERY_LEN, MIN_QUERY_LEN, CachedGroundSearch, CachedPlaceSearch, GeoapifyGrounds, GeoapifyPlaces,
@@ -336,6 +340,42 @@ def route_places(params: dict, now: datetime) -> dict:
     return _response(200, body)
 
 
+# Per-request provider calls for /nearby run in parallel; each is capped so the whole answer fits
+# the function's timeout (Geoapify ~5.5 s budget + one round of OpenAQ/Open-Meteo calls).
+NEARBY_FETCH_TIMEOUT_S = 8.0
+
+
+def _nearby_fetch(url, params=None, headers=None, **kw):
+    kw.setdefault("timeout_s", NEARBY_FETCH_TIMEOUT_S)
+    kw["retries"] = 0
+    return get_json(url, params, headers, **kw)
+
+
+def route_nearby(params: dict, now: datetime) -> dict:
+    mode = _mode()
+    if mode == "fixture":
+        raise ApiError(400, "nearby_unavailable", "Comparing grounds near a place needs live data (live or stored mode).")
+    lat, lon = _number(params, "lat"), _number(params, "lon")
+    if not (INDIA_BOUNDS[0] <= lat <= INDIA_BOUNDS[1] and INDIA_BOUNDS[2] <= lon <= INDIA_BOUNDS[3]):
+        raise ApiError(400, "outside_india", "Comparing nearby grounds only covers India.")
+    radius = _number(params, "radius_km", nearby.DEFAULT_RADIUS_KM)
+    if not 1 <= radius <= nearby.MAX_RADIUS_KM:
+        raise ApiError(400, "bad_radius", f"'radius_km' must be from 1 to {nearby.MAX_RADIUS_KM:g}.")
+    key = openaq_api_key()
+    out = nearby.compare_nearby(
+        lat, lon, radius, now,
+        ground_search=_live_ground_search(),
+        measurements=lambda: OpenAQMeasurements(key, fetch=_nearby_fetch),
+        forecasts=lambda: OpenMeteoForecast(fetch=_nearby_fetch),
+    )
+    body = {"data_mode": "live", **out}
+    if out["outcome"] in ("grounds_unavailable", "unavailable"):
+        _log("warning", "/nearby", out["outcome"], f"provider error_code={out['search'].get('error_code')}")  # no coordinates
+        body["error"] = {"code": out["outcome"], "message": out["message"]}
+        return _response(503, body, {"Retry-After": "60"})
+    return _response(200, body)
+
+
 ROUTES: dict[str, Callable[[dict, datetime], dict]] = {
     "/health": route_health,
     "/grounds": route_grounds,
@@ -343,6 +383,7 @@ ROUTES: dict[str, Callable[[dict, datetime], dict]] = {
     "/history": route_history,
     "/finder": route_finder,
     "/places": route_places,
+    "/nearby": route_nearby,
 }
 
 

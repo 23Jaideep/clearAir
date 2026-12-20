@@ -273,3 +273,23 @@ export interface PlacesResponse {
   attribution: string;
   fixture_note?: string;
 }
+// GET /nearby: the full evidence-aware comparison for the cricket grounds near any place in India.
+export interface NearbyResponse {
+  data_mode: "live";
+  outcome: "ok" | "no_grounds" | "grounds_unavailable" | "unavailable";
+  message: string;
+  query: { lat: number; lon: number; radius_km: number };
+  search: {
+    radius_km: number;
+    searched_km: number;
+    complete: boolean;
+    grounds_found: number;
+    grounds_compared?: number;
+    error_code: string | null;
+    attribution: string;
+    note: string;
+  };
+  /** Same shape as /recommendation (without data_mode); null when there was nothing to compare. */
+  comparison: Omit<RecommendationResponse, "data_mode"> | null;
+  error?: { code: string; message: string };
+}

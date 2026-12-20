@@ -346,3 +346,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
 .finder__facts p { margin: 4px 0; }
 .finder__notes { margin: 4px 0; padding-left: 18px; color: var(--ink-2); }
 .finder__attribution a { color: inherit; }
+.where { display: flex; flex-direction: column; gap: 10px; }
+.where__title { font-size: 1.15rem; font-weight: 650; }
+.where__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

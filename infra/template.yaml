@@ -139,15 +139,16 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: Clear Air Window API (/health, /grounds, /recommendation, /history over stored data; /finder, /places live via Geoapify and Open-Meteo).
+      Description: Clear Air Window API (/health, /grounds, /recommendation, /history over stored data; /finder, /places, /nearby live via Geoapify, OpenAQ and Open-Meteo).
       Handler: clearair.api.handler.lambda_handler
-      Timeout: 10
+      Timeout: 25                        # /nearby makes live provider calls per request (parallel, each capped)
       LoggingConfig:
         LogGroup: !Ref ApiLogGroup
       Environment:
         Variables:
           CLEARAIR_DATA_MODE: stored
           GEOAPIFY_API_KEY_PARAM: !Ref GeoapifyApiKeyParameterName
+          OPENAQ_API_KEY_PARAM: !Ref ApiKeyParameterName   # /nearby reads live station data
       Policies:
         - Version: "2012-10-17"
           Statement:
@@ -163,6 +164,10 @@ Resources:
               Effect: Allow
               Action: ssm:GetParameter
               Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeoapifyApiKeyParameterName}
+            - Sid: ReadStationKey            # /nearby: live OpenAQ readings for grounds near any place
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ApiKeyParameterName}
 
   ApiFunctionUrl:
     Type: AWS::Lambda::Url

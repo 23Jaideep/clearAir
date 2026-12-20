@@ -1,11 +1,11 @@
 import { PROVIDER_ERRORS } from "../format";
 import type { RecommendationResponse } from "../types";
 
-export function Loading() {
+export function Loading({ text = "Checking the air near each ground…" }: { text?: string }) {
   return (
     <section className="state" aria-busy="true" aria-live="polite">
       <div className="spinner" aria-hidden="true" />
-      <p>Checking the air near each ground…</p>
+      <p>{text}</p>
     </section>
   );
 }

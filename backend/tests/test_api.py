@@ -45,7 +45,7 @@ def test_health():
 
 
 def test_root_lists_endpoints_and_trailing_slash_ok():
-    assert call("/")[2]["endpoints"] == ["/finder", "/grounds", "/health", "/history", "/places", "/recommendation"]
+    assert call("/")[2]["endpoints"] == ["/finder", "/grounds", "/health", "/history", "/nearby", "/places", "/recommendation"]
     assert call("/health/")[0] == 200
 
 

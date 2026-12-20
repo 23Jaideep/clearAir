@@ -8,7 +8,7 @@ import { CategoryBadge, Chip, ConfidenceBadge } from "./Badges";
 const TZ = "Asia/Kolkata";
 const MIN_QUERY = 3;
 
-interface Spot { lat: number; lon: number; label: string }
+export interface Spot { lat: number; lon: number; label: string }
 
 const KIND_LABEL: Record<FinderGround["kind"], string> = {
   pitch: "Pitch", stadium: "Stadium", sports_centre: "Sports centre", nets: "Practice nets",
@@ -119,7 +119,9 @@ export function GroundFinder({ nowMs }: { nowMs: number }) {
   );
 }
 
-function LocationPicker({ spot, onSpot }: { spot: Spot | null; onSpot: (s: Spot) => void }) {
+export function LocationPicker({ spot, onSpot, spotLabel = "Searching around" }: {
+  spot: Spot | null; onSpot: (s: Spot) => void; spotLabel?: string;
+}) {
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<PlaceMatch[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -202,7 +204,7 @@ function LocationPicker({ spot, onSpot }: { spot: Spot | null; onSpot: (s: Spot)
           {note && <p className="muted small">{note}</p>}
         </div>
       )}
-      {spot && <p className="finder__spot small">Searching around: <strong>{spot.label}</strong></p>}
+      {spot && <p className="finder__spot small">{spotLabel}: <strong>{spot.label}</strong></p>}
     </div>
   );
 }

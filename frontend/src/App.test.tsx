@@ -14,6 +14,7 @@ function setUrl(search: string) {
 function serveRecorded(body: { generated_at: string }, status = 200, timers: Parameters<typeof vi.useFakeTimers>[0] = { toFake: ["Date"] }) {
   vi.useFakeTimers(timers);
   vi.setSystemTime(new Date(body.generated_at));
+  if (!window.location.search) setUrl("?example=delhi");
   return mockFetch(body, status);
 }
 
@@ -32,7 +33,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  setUrl("");
+  setUrl("?example=delhi");
 });
 
 describe("dashboard (recorded test responses served through a mocked API)", () => {
@@ -124,7 +125,7 @@ describe("API mode", () => {
   });
 
   it("shows stored data's collection time and any refresh failure", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     const now = Date.now();
     const data = structuredClone(hardPart) as RecommendationResponse;
     data.data_mode = "stored";
@@ -142,7 +143,7 @@ describe("API mode", () => {
   });
 
   it("says station data is unavailable rather than 'no station nearby' when the provider failed", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     const data = structuredClone(hardPart) as RecommendationResponse;
     data.generated_at = new Date().toISOString();
     for (const g of data.grounds) {
@@ -158,14 +159,14 @@ describe("API mode", () => {
   });
 
   it("treats a 503 with a body as data, not a crash", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     mockFetch(providerDown as RecommendationResponse, 503);
     render(<App />);
     expect(await screen.findByText("Air-quality data is unavailable right now")).toBeTruthy();
   });
 
   it("explains a network failure and offers a retry, never made-up data", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     render(<App />);
     expect(await screen.findByText("Couldn't load air-quality data")).toBeTruthy();
@@ -174,7 +175,7 @@ describe("API mode", () => {
   });
 
   it("ignores the old ?demo=1 link and loads real data from the API", async () => {
-    setUrl("?demo=1");
+    setUrl("?demo=1&example=delhi");
     const fetchFn = mockFetch({ ...hardPart, generated_at: new Date().toISOString() });
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
@@ -182,7 +183,7 @@ describe("API mode", () => {
   });
 
   it("keeps the last good data when a refresh fails", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     const good = { ...hardPart, generated_at: new Date().toISOString() };
     let fail = false;
     vi.stubGlobal("fetch", vi.fn(async () => {
@@ -208,7 +209,7 @@ describe("station history", () => {
   }
 
   it("is offered per station when the API serves stored data, and loads that station's history", async () => {
-    setUrl("");
+    setUrl("?example=delhi");
     const until = new Date().toISOString();
     const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
     const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
