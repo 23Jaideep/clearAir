@@ -98,7 +98,7 @@ describe("offline demo", () => {
     setUrl("?demo=1&scenario=hard_part");
     render(<App />);
     await screen.findByRole("heading", { level: 2, name: /Practice at/ });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "no_data" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Scenario" }), { target: { value: "no_data" } });
     expect(await screen.findByText("Not enough measured data to compare grounds")).toBeTruthy();
     expect(window.location.search).toContain("scenario=no_data");
   });
@@ -131,7 +131,7 @@ describe("API mode", () => {
     expect(screen.getByText("Live data (collected on a schedule)")).toBeTruthy();
     expect(screen.getByText(/Collected 12 min ago \(some sources failed\)/)).toBeTruthy();
     expect(screen.getByText(/refresh failing \(rate_limited\)/)).toBeTruthy();
-    expect(screen.queryByRole("combobox")).toBeNull(); // no scenario picker outside fixture data
+    expect(screen.queryByRole("combobox", { name: "Scenario" })).toBeNull(); // no scenario picker outside fixture data
   });
 
   it("says station data is unavailable rather than 'no station nearby' when the provider failed", async () => {

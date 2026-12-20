@@ -15,7 +15,7 @@ One CloudFormation stack (`clearair`, us-east-1) holds everything:
 | Lambda | `ApiFunction` + public function URL | serves `/recommendation` etc. from stored data |
 | DynamoDB | `Table` (on-demand, TTL) | snapshots, station history, run log ([storage.md](storage.md)) |
 | Amplify | `AmplifyApp` + branch `main` | hosts the built frontend |
-| SSM Parameter Store | 2 parameters, created by hand | grounds config and the OpenAQ key (SecureString) |
+| SSM Parameter Store | 3 parameters, created by hand | grounds config, the OpenAQ key and the Geoapify key (both SecureString) |
 | CloudWatch | 2 log groups (14-day retention), 1 alarm | logs; alert when ingest fails repeatedly |
 
 ## Permissions the deploying user needs
@@ -35,7 +35,10 @@ the IAM actions it lacks today, because SAM creates one execution role per funct
    ```powershell
    aws ssm put-parameter --name /clearair/grounds --type String --value file://config/grounds.json
    aws ssm put-parameter --name /clearair/openaq-api-key --type SecureString --value $env:OPENAQ_API_KEY
+   aws ssm put-parameter --name /clearair/geoapify-api-key --type SecureString --value $env:GEOAPIFY_API_KEY
    ```
+   The Geoapify key is only for the ground finder (`/finder`, `/places`); without it those two
+   routes return 503 and the rest of the app is unaffected.
 2. **Backend.** `sam deploy` shows the change set and waits for a yes before applying it:
    ```powershell
    cd infra

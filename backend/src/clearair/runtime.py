@@ -8,6 +8,7 @@ console's environment variables:
 
     CLEARAIR_CONFIG_PARAM   String parameter holding the grounds.json text
     OPENAQ_API_KEY_PARAM    SecureString parameter holding the OpenAQ key
+    GEOAPIFY_API_KEY_PARAM  SecureString parameter holding the Geoapify key (ground finder)
 
 Values are cached for 5 minutes per warm Lambda, so a config change takes effect
 within minutes without a redeploy, and requests don't each call SSM.
@@ -84,6 +85,26 @@ def openaq_api_key() -> str | None:
         except Exception as e:
             code = getattr(e, "response", {}).get("Error", {}).get("Code") or type(e).__name__
             print(json.dumps({"level": "warning", "event": "openaq_key_unavailable", "param": name, "code": code}))
+            return None
+
+    return _cached(f"key:{name}", load)
+
+
+def geoapify_api_key() -> str | None:
+    """Geoapify key for the ground finder: ``GEOAPIFY_API_KEY`` locally, or the SecureString
+    named by ``GEOAPIFY_API_KEY_PARAM`` on AWS. None if neither is set. Never logged."""
+    if os.environ.get("GEOAPIFY_API_KEY"):
+        return os.environ["GEOAPIFY_API_KEY"]
+    name = os.environ.get("GEOAPIFY_API_KEY_PARAM")
+    if not name:
+        return None
+
+    def load() -> str | None:
+        try:
+            return _param(name, decrypt=True) or None
+        except Exception as e:
+            code = getattr(e, "response", {}).get("Error", {}).get("Code") or type(e).__name__
+            print(json.dumps({"level": "warning", "event": "geoapify_key_unavailable", "param": name, "code": code}))
             return None
 
     return _cached(f"key:{name}", load)

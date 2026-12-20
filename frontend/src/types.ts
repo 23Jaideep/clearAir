@@ -194,3 +194,82 @@ export interface Loaded {
   clockOffsetMs: number;
   receivedAt: number;
 }
+
+// GET /finder and GET /places: the Smart Ground Finder. Mirrors docs/api.md.
+
+export type FinderOutcome = "ok" | "no_grounds" | "insufficient_data" | "grounds_unavailable" | "forecast_unavailable";
+
+export interface FinderHour {
+  /** Start of the forecast hour (IST, half past the hour). */
+  time: string;
+  pm25: number;
+  pm10: number;
+  aqi: number;
+}
+
+export interface FinderGround {
+  rank: number;
+  name: string;
+  /** false: the name is our "Unnamed cricket ground, <area>" label. */
+  named: boolean;
+  distance_km: number;
+  lat: number;
+  lon: number;
+  kind: "pitch" | "stadium" | "sports_centre" | "nets";
+  area: string | null;
+  access: string | null;
+  osm_url: string | null;
+  aqi: number;
+  aqi_low: number;
+  aqi_high: number;
+  category: string;
+  dominant: "pm25" | "pm10";
+  verdict: Verdict;
+  confidence: number;
+  confidence_label: ConfidenceLabel;
+  forecast_cell: string;
+  /** How many other rated grounds share this exact forecast. */
+  tied_with: number;
+  hourly: FinderHour[];
+}
+
+export interface FinderResponse {
+  data_mode: "fixture" | "live" | "stored";
+  outcome: FinderOutcome;
+  message: string;
+  window: { date: string; start: string; end: string; hours: number; lead_h: number; timezone: string };
+  search: {
+    lat: number; lon: number; radius_km: number; searched_km?: number; complete?: boolean;
+    places_scanned?: number; cached?: boolean; warnings?: string[]; error_code?: string | null;
+  };
+  counts: { found: number; rated: number; not_rated: number; shown: number };
+  results: FinderGround[];
+  notes: string[];
+  forecast: { kind: "modelled"; source: string; model: string; fetched_at: string | null; covers_until: string | null };
+  labels: { data: string; confidence: string; tie: string };
+  aqi_standard: "naqi" | "us_epa";
+  aqi_method_note: string;
+  attribution: string[];
+  fixture_note?: string;
+  error?: { code: string; message: string };
+}
+
+export interface PlaceMatch {
+  name: string;
+  /** Full address: two places can share a name. */
+  label: string;
+  lat: number;
+  lon: number;
+  kind: string | null;
+  city: string | null;
+  state: string | null;
+}
+
+export interface PlacesResponse {
+  data_mode: "fixture" | "live" | "stored";
+  query: string;
+  places: PlaceMatch[];
+  cached: boolean;
+  attribution: string;
+  fixture_note?: string;
+}

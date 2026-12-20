@@ -308,3 +308,41 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
   .hist__line { stroke: CanvasText; }
   .hist__gap { background: repeating-linear-gradient(45deg, GrayText 0 1px, transparent 1px 7px); forced-color-adjust: none; }
 }
+
+/* ---------- ground finder ---------- */
+.finder { display: flex; flex-direction: column; gap: 12px; }
+.finder__title { font-size: 1.15rem; font-weight: 650; margin: 0; }
+.finder__where { display: flex; flex-direction: column; gap: 6px; }
+.finder__search, .finder__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.finder__field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--ink-2); }
+.finder__field--grow { flex: 1 1 240px; }
+.finder__field input, .finder__field select { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--page);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.finder__field input:disabled { opacity: 0.8; }
+.finder__field .seg button { font-size: 0.9rem; padding: 6px 12px; }
+.finder__field .seg button:disabled { opacity: 0.45; cursor: default; }
+.finder__submit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.finder__matches ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.finder__matches .link-button { text-align: left; }
+.finder__spot { color: var(--ink); }
+.finder__error { color: var(--ink); border-left: 3px solid var(--critical); padding: 4px 10px; margin: 0; }
+.finder__message { border-left: 3px solid var(--baseline); padding: 4px 10px; margin: 0; }
+.finder__results { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+.finder__heading { font-size: 1rem; font-weight: 650; margin: 0; }
+.finder__label { margin: 0; }
+.finder__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.finder-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--page);
+  display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.finder-card p { margin: 0; }
+.finder-card__head { display: flex; gap: 10px; align-items: flex-start; }
+.finder-card__rank { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--baseline);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 0.85rem; }
+.finder-card__name { font-size: 1rem; font-weight: 650; margin: 0; }
+.finder-card__air { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.finder-card__aqi { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.finder-card__hours summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); }
+.finder-card__hours table { margin-top: 6px; }
+.finder-card__hours caption { caption-side: top; text-align: left; padding-bottom: 4px; }
+.finder__facts p { margin: 4px 0; }
+.finder__notes { margin: 4px 0; padding-left: 18px; color: var(--ink-2); }
+.finder__attribution a { color: inherit; }

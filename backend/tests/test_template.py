@@ -89,6 +89,33 @@ def test_store_calls_are_covered_by_ingest_policy(res):
 def test_no_secret_in_template():
     text = TEMPLATE.read_text(encoding="utf-8")
     assert "OPENAQ_API_KEY:" not in text  # only the parameter *name* (OPENAQ_API_KEY_PARAM) is passed
+    assert "GEOAPIFY_API_KEY:" not in text  # likewise GEOAPIFY_API_KEY_PARAM
+
+
+def _ssm_resources(fn):
+    return [st["Resource"] for st in statements(fn)
+            if (st["Action"] if isinstance(st["Action"], list) else [st["Action"]]) == ["ssm:GetParameter"]]
+
+
+def test_api_reads_only_grounds_and_finder_key(res):
+    """The API may read exactly two parameters: grounds.json and the Geoapify key. Not the OpenAQ key."""
+    resources = _ssm_resources(functions(res)["ApiFunction"])
+    subs = sorted(r["!Sub"] for r in resources)
+    assert subs == sorted([
+        "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeoapifyApiKeyParameterName}",
+        "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroundsParameterName}",
+    ])
+
+
+def test_finder_key_goes_to_api_only(tpl, res):
+    fns = functions(res)
+    api_env = fns["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    assert api_env["GEOAPIFY_API_KEY_PARAM"] == {"!Ref": "GeoapifyApiKeyParameterName"}
+    assert "GEOAPIFY_API_KEY_PARAM" not in fns["IngestFunction"]["Properties"]["Environment"]["Variables"]
+    ingest_res = str(_ssm_resources(fns["IngestFunction"]))
+    assert "GeoapifyApiKeyParameterName" not in ingest_res
+    p = tpl["Parameters"]["GeoapifyApiKeyParameterName"]
+    assert p["Default"] == "/clearair/geoapify-api-key" and p["Type"] == "String"
 
 
 def test_ingest_gets_key_parameter_and_api_does_not(res):
