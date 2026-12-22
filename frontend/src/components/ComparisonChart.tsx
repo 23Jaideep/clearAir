@@ -52,7 +52,6 @@ export function ComparisonChart({ assessments, ranking, chosenId, standard }: {
             <div
               key={a.ground_id}
               role="listitem"
-              tabIndex={0}
               className={`range-row${chosen ? " range-row--chosen" : ""}${isActive ? " is-active" : ""}`}
               onPointerEnter={() => setActive(a.ground_id)}
               onPointerLeave={() => setActive((v) => (v === a.ground_id ? null : v))}
