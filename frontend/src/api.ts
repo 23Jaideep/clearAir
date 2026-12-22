@@ -11,7 +11,15 @@ export const SCENARIO_LABELS: Record<Scenario, string> = {
   provider_down: "Data providers down",
 };
 
-export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "") || "http://localhost:8000";
+/** Remove trailing "/" characters without a backtracking regular expression. */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end--;
+  return value.slice(0, end);
+}
+
+const rawApiUrl = import.meta.env.VITE_API_URL as string | undefined;
+export const API_URL: string = (rawApiUrl === undefined ? undefined : stripTrailingSlashes(rawApiUrl)) || "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(message: string, readonly kind: "network" | "http" | "parse", readonly status?: number) {
