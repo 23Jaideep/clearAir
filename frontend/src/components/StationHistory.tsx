@@ -229,6 +229,7 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
               </div>
               <div
                 className="hist__area"
+                role="button"
                 tabIndex={0}
                 aria-label={`${pLabel} at ${stationName}, last ${range}: ${points.length} report${points.length === 1 ? "" : "s"}, `
                   + `highest ${fmt(Math.max(...points.map((p) => p.value)))} µg/m³. Arrow keys step through the reports.`}
