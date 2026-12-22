@@ -44,14 +44,14 @@ export function ComparisonChart({ assessments, ranking, chosenId, standard }: {
         older or farther away, so a narrow band beats a wide one that merely starts lower.</>}
       table={table}
     >
-      <div className="range-plot" role="list">
+      <div className="range-plot" role="group" aria-label="Plausible AQI range per ground">
         {rows.map((a) => {
           const chosen = a.ground_id === chosenId;
           const isActive = active === a.ground_id;
           return (
             <div
               key={a.ground_id}
-              role="listitem"
+              role="button"
               tabIndex={0}
               className={`range-row${chosen ? " range-row--chosen" : ""}${isActive ? " is-active" : ""}`}
               onPointerEnter={() => setActive(a.ground_id)}
