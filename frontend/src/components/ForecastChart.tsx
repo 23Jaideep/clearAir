@@ -88,6 +88,7 @@ export function ForecastChart({ hourly, best, timeZone, standard, nowMs, calibra
                         <div
                           key={p.time}
                           className={`col${hit ? " col--best" : ""}${active === i ? " is-active" : ""}`}
+                          role="button"
                           tabIndex={0}
                           aria-label={`${d.label} ${formatTime(p.time, timeZone)}: AQI ${p.aqi ?? "unknown"}${hit ? ", in the best window" : ""}`}
                           onPointerEnter={() => setActive(i)}
