@@ -165,7 +165,8 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
     const last = points.length - 1;
     const next = e.key === "ArrowRight" ? Math.min(last, (active ?? -1) + 1)
       : e.key === "ArrowLeft" ? Math.max(0, (active ?? points.length) - 1)
-      : e.key === "Home" ? 0 : e.key === "End" ? last : null;
+      : e.key === "Home" ? 0 : e.key === "End" ? last
+      : e.key === "Enter" || e.key === " " ? (active ?? 0) : null;
     if (next === null) return;
     e.preventDefault();
     setActive(next);
@@ -229,6 +230,7 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
               </div>
               <div
                 className="hist__area"
+                role="button"
                 tabIndex={0}
                 aria-label={`${pLabel} at ${stationName}, last ${range}: ${points.length} report${points.length === 1 ? "" : "s"}, `
                   + `highest ${fmt(Math.max(...points.map((p) => p.value)))} µg/m³. Arrow keys step through the reports.`}
