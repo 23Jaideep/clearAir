@@ -95,6 +95,12 @@ export function ForecastChart({ hourly, best, timeZone, standard, nowMs, calibra
                           onPointerLeave={() => setActive((v) => (v === i ? null : v))}
                           onFocus={() => setActive(i)}
                           onBlur={() => setActive((v) => (v === i ? null : v))}
+                          onKeyDown={(e) => {
+                            // A button: Enter and Space show or hide this hour's readout.
+                            if (e.key !== "Enter" && e.key !== " ") return;
+                            e.preventDefault();
+                            setActive((v) => (v === i ? null : i));
+                          }}
                         >
                           <span className="col__bar" style={{ height: `${h}%` }} />
                           {i === bestLabelIndex && <span className="col__label" style={{ bottom: `${h}%` }}>{p.aqi}</span>}

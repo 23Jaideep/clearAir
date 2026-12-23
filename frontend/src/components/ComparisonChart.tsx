@@ -58,6 +58,12 @@ export function ComparisonChart({ assessments, ranking, chosenId, standard }: {
               onPointerLeave={() => setActive((v) => (v === a.ground_id ? null : v))}
               onFocus={() => setActive(a.ground_id)}
               onBlur={() => setActive((v) => (v === a.ground_id ? null : v))}
+              onKeyDown={(e) => {
+                // A button: Enter and Space show or hide this ground's readout.
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                setActive((v) => (v === a.ground_id ? null : a.ground_id));
+              }}
               aria-label={a.has_data
                 ? `${a.ground_name}: AQI about ${a.aqi}, plausibly ${a.aqi_low} to ${a.aqi_high}, ${a.confidence_label} confidence`
                 : `${a.ground_name}: no estimate`}
