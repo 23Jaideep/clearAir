@@ -44,20 +44,26 @@ export function ComparisonChart({ assessments, ranking, chosenId, standard }: {
         older or farther away, so a narrow band beats a wide one that merely starts lower.</>}
       table={table}
     >
-      <div className="range-plot" role="list">
+      <div className="range-plot" role="group" aria-label="Plausible AQI range per ground">
         {rows.map((a) => {
           const chosen = a.ground_id === chosenId;
           const isActive = active === a.ground_id;
           return (
             <div
               key={a.ground_id}
-              role="listitem"
+              role="button"
               tabIndex={0}
               className={`range-row${chosen ? " range-row--chosen" : ""}${isActive ? " is-active" : ""}`}
               onPointerEnter={() => setActive(a.ground_id)}
               onPointerLeave={() => setActive((v) => (v === a.ground_id ? null : v))}
               onFocus={() => setActive(a.ground_id)}
               onBlur={() => setActive((v) => (v === a.ground_id ? null : v))}
+              onKeyDown={(e) => {
+                // A button: Enter and Space show or hide this ground's readout.
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                setActive((v) => (v === a.ground_id ? null : a.ground_id));
+              }}
               aria-label={a.has_data
                 ? `${a.ground_name}: AQI about ${a.aqi}, plausibly ${a.aqi_low} to ${a.aqi_high}, ${a.confidence_label} confidence`
                 : `${a.ground_name}: no estimate`}

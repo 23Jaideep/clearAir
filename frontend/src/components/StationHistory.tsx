@@ -163,6 +163,13 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (points.length === 0) return;
     const last = points.length - 1;
+    // Enter and Space act like a button press: show the first report's readout, or hide the one shown.
+    // Tab is left alone so focus moves on as usual.
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setActive(active === null ? 0 : null);
+      return;
+    }
     const next = e.key === "ArrowRight" ? Math.min(last, (active ?? -1) + 1)
       : e.key === "ArrowLeft" ? Math.max(0, (active ?? points.length) - 1)
       : e.key === "Home" ? 0 : e.key === "End" ? last : null;
@@ -229,9 +236,10 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
               </div>
               <div
                 className="hist__area"
+                role="button"
                 tabIndex={0}
                 aria-label={`${pLabel} at ${stationName}, last ${range}: ${points.length} report${points.length === 1 ? "" : "s"}, `
-                  + `highest ${fmt(Math.max(...points.map((p) => p.value)))} µg/m³. Arrow keys step through the reports.`}
+                  + `highest ${fmt(Math.max(...points.map((p) => p.value)))} µg/m³. Arrow keys step through the reports; Enter or Space shows or hides a reading.`}
                 onPointerMove={onMove}
                 onPointerLeave={() => setActive(null)}
                 onKeyDown={onKey}
