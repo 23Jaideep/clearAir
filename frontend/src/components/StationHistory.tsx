@@ -165,7 +165,9 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
     const last = points.length - 1;
     const next = e.key === "ArrowRight" ? Math.min(last, (active ?? -1) + 1)
       : e.key === "ArrowLeft" ? Math.max(0, (active ?? points.length) - 1)
-      : e.key === "Home" ? 0 : e.key === "End" ? last : null;
+      : e.key === "Home" ? 0 : e.key === "End" ? last
+      // Enter/Space reveal a report like hovering does: keep the current one, or show the first.
+      : e.key === "Enter" || e.key === " " ? (active ?? 0) : null;
     if (next === null) return;
     e.preventDefault();
     setActive(next);
@@ -229,7 +231,12 @@ function HistoryBody({ data, pollutant, stationName, timeZone, nowMs }: {
               </div>
               <div
                 className="hist__area"
+                role="slider"
                 tabIndex={0}
+                aria-valuemin={0}
+                aria-valuemax={points.length - 1}
+                aria-valuenow={active ?? 0}
+                aria-valuetext={a ? `${pLabel} ${fmt(a.value)} µg/m³, ${when(a.iso)}` : "No report selected"}
                 aria-label={`${pLabel} at ${stationName}, last ${range}: ${points.length} report${points.length === 1 ? "" : "s"}, `
                   + `highest ${fmt(Math.max(...points.map((p) => p.value)))} µg/m³. Arrow keys step through the reports.`}
                 onPointerMove={onMove}
